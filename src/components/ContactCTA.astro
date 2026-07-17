@@ -1,0 +1,179 @@
+---
+import Icon from '@/components/Icon.astro';
+import { profile, profileLinks } from '@/data/profile';
+---
+
+<section
+  class="contact-cta court-corner"
+  id="contact"
+  data-nav-section="contact"
+  data-serve-stop
+  data-serve-label="Contact"
+  aria-labelledby="contact-title"
+>
+  <div class="shell contact-grid">
+    <div>
+      <p class="eyebrow">Open a conversation</p>
+      <h2 id="contact-title">
+        Have an interesting problem?<br /><span>Let’s build the next play.</span>
+      </h2>
+    </div>
+    <div class="contact-actions">
+      <p>
+        I’m always glad to meet people working on thoughtful products, practical systems, and hard
+        problems worth untangling.
+      </p>
+      <div class="button-row">
+        <a class="button button--primary" href={profileLinks.email}>
+          Email Vraj <Icon name="mail" size={17} />
+        </a>
+        <copy-email>
+          <button class="button copy-button" type="button" data-email={profile.email}>
+            <span class="copy-label">Copy email</span>
+            <Icon name="copy" size={17} />
+          </button>
+          <span class="sr-only" role="status" aria-live="polite" data-copy-status></span>
+        </copy-email>
+      </div>
+      <div class="contact-meta">
+        <span>{profile.location}</span>
+        <span>{profile.timezone}</span>
+      </div>
+    </div>
+  </div>
+  <svg class="contact-trajectory" viewBox="0 0 1000 220" aria-hidden="true">
+    <path d="M-20 210C205 45 530 14 1020 110"></path>
+  </svg>
+</section>
+
+<script>
+  class CopyEmail extends HTMLElement {
+    connectedCallback() {
+      const button = this.querySelector<HTMLButtonElement>('.copy-button');
+      const label = this.querySelector<HTMLElement>('.copy-label');
+      const status = this.querySelector<HTMLElement>('[data-copy-status]');
+      if (!button || !label || !status) return;
+
+      button.addEventListener('click', async () => {
+        const email = button.dataset.email;
+        if (!email) return;
+
+        try {
+          await navigator.clipboard.writeText(email);
+          label.textContent = 'Email copied';
+          status.textContent = `${email} copied to clipboard`;
+        } catch {
+          label.textContent = email;
+          status.textContent = `Clipboard access is unavailable. Email address: ${email}`;
+        }
+
+        window.setTimeout(() => {
+          label.textContent = 'Copy email';
+          status.textContent = '';
+        }, 2200);
+      });
+    }
+  }
+
+  if (!customElements.get('copy-email')) customElements.define('copy-email', CopyEmail);
+</script>
+
+<style>
+  .contact-cta {
+    position: relative;
+    overflow: hidden;
+    padding-block: clamp(6rem, 12vw, 11rem);
+    border-top: 1px solid var(--line);
+    background:
+      radial-gradient(circle at 20% 100%, rgba(78, 139, 255, 0.16), transparent 34rem),
+      var(--ink-soft);
+  }
+
+  .contact-grid {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(18rem, 0.65fr);
+    align-items: end;
+    gap: clamp(3rem, 8vw, 8rem);
+  }
+
+  h2 {
+    max-width: 55rem;
+    margin: 1.75rem 0 0;
+    font-size: clamp(3.1rem, 7.2vw, 7.4rem);
+    font-weight: 620;
+    letter-spacing: -0.07em;
+    line-height: 0.9;
+  }
+
+  h2 span {
+    color: var(--yellow);
+  }
+
+  .contact-actions > p {
+    margin-bottom: 1.75rem;
+    color: var(--muted-strong);
+  }
+
+  copy-email {
+    display: inline-flex;
+  }
+
+  .copy-button {
+    cursor: pointer;
+  }
+
+  .contact-meta {
+    display: flex;
+    gap: 1rem;
+    margin-top: 1.5rem;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 0.64rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .contact-meta span + span::before {
+    margin-right: 1rem;
+    color: var(--line-strong);
+    content: '/';
+  }
+
+  .contact-trajectory {
+    position: absolute;
+    right: 0;
+    bottom: -1rem;
+    left: 0;
+    width: 100%;
+    fill: none;
+    stroke: var(--yellow);
+    stroke-dasharray: 2 16;
+    stroke-linecap: round;
+    stroke-opacity: 0.22;
+    stroke-width: 3;
+  }
+
+  @media (max-width: 55rem) {
+    .contact-grid {
+      grid-template-columns: 1fr;
+      align-items: start;
+    }
+
+    .contact-actions {
+      max-width: 38rem;
+    }
+  }
+
+  @media (max-width: 35rem) {
+    .contact-meta {
+      flex-direction: column;
+      gap: 0.3rem;
+    }
+
+    .contact-meta span + span::before {
+      display: none;
+    }
+  }
+</style>

@@ -1,0 +1,87 @@
+---
+import Header from '@/components/Header.astro';
+import Footer from '@/components/Footer.astro';
+import { absoluteUrl } from '@/lib/paths';
+import { profile, siteMeta } from '@/data/profile';
+import '@/styles/global.css';
+
+interface Props {
+  title?: string;
+  description?: string;
+  image?: string;
+  activePage?: 'home' | 'work' | 'about' | 'experience' | 'contact';
+  noindex?: boolean;
+  pageType?: 'website' | 'article';
+}
+
+const {
+  title = siteMeta.title,
+  description = siteMeta.description,
+  image = profile.socialImagePath,
+  activePage = 'home',
+  noindex = false,
+  pageType = 'website',
+} = Astro.props;
+
+const canonical = new URL(Astro.url.pathname, Astro.site ?? Astro.url.origin);
+const socialImage = absoluteUrl(image, Astro.site);
+const personSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  name: profile.name,
+  url: canonical.origin,
+  email: `mailto:${profile.email}`,
+  sameAs: [profile.github, profile.linkedin],
+  homeLocation: { '@type': 'Place', name: profile.location },
+  jobTitle: profile.role,
+};
+const websiteSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  name: `${profile.name} Portfolio`,
+  url: canonical.origin,
+  description: siteMeta.description,
+  inLanguage: siteMeta.language,
+  author: { '@type': 'Person', name: profile.name },
+};
+---
+
+<!doctype html>
+<html lang={siteMeta.language}>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="generator" content={Astro.generator} />
+    <meta name="theme-color" content={siteMeta.themeColor} />
+    <meta name="description" content={description} />
+    <meta name="keywords" content={siteMeta.keywords.join(', ')} />
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" type="image/svg+xml" href={absoluteUrl('/favicon.svg', Astro.site)} />
+    <link rel="manifest" href={absoluteUrl('/site.webmanifest', Astro.site)} />
+    <meta property="og:type" content={pageType} />
+    <meta property="og:site_name" content={`${profile.name} Portfolio`} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={socialImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={`${profile.name} — ${profile.role}`} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={socialImage} />
+    <title>{title}</title>
+    <script is:inline type="application/ld+json" set:html={JSON.stringify(personSchema)} />
+    <script is:inline type="application/ld+json" set:html={JSON.stringify(websiteSchema)} />
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+    <Header activePage={activePage} />
+    <main id="main-content">
+      <slot />
+    </main>
+    <Footer />
+  </body>
+</html>

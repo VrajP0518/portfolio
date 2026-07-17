@@ -1,0 +1,194 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import ProjectIndexCard from '@/components/ProjectIndexCard.astro';
+import Icon from '@/components/Icon.astro';
+import { profile } from '@/data/profile';
+import { withBase } from '@/lib/paths';
+
+const projects = (await getCollection('projects')).sort((a, b) => a.data.order - b.data.order);
+---
+
+<BaseLayout
+  title={`Selected Work — ${profile.name}`}
+  description="Case studies by Vraj Patel across desktop software, sports analytics, autonomous-driving simulation, developer tools, and operational automation."
+  activePage="work"
+>
+  <section class="project-index-hero court-corner">
+    <div class="shell">
+      <p class="eyebrow">01 / Project index</p>
+      <div class="index-hero-grid">
+        <h1 class="display-title">Work with a clear reason to exist.</h1>
+        <div>
+          <p class="lede">
+            Products and systems built from real constraints—privacy, messy data, external runtimes,
+            operational trust, and the need to make complexity understandable.
+          </p>
+          <p class="index-note">
+            Public links appear only when a source or release is actually available. Private work is
+            presented through sanitized architecture and implementation details.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="project-index page-section section-line" aria-labelledby="project-list-title">
+    <div class="shell">
+      <div class="index-toolbar">
+        <h2 id="project-list-title">{projects.length} selected case studies</h2>
+        <div class="index-legend" aria-label="Project visibility legend">
+          <span><i class="dot dot--public"></i> Public source</span>
+          <span><i class="dot dot--private"></i> Private / unpublished</span>
+        </div>
+      </div>
+      <div class="project-index-grid">
+        {projects.map((project, index) => <ProjectIndexCard project={project} index={index} />)}
+      </div>
+    </div>
+  </section>
+
+  <section class="project-index-close section-line">
+    <div class="shell close-grid">
+      <p class="meta-label">Looking for the full picture?</p>
+      <h2>See the experience behind the work.</h2>
+      <a class="button button--primary" href={withBase('/about')}
+        >About & experience <Icon name="arrow" size={16} /></a
+      >
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .project-index-hero {
+    position: relative;
+    padding-block: clamp(5rem, 11vw, 9rem);
+    overflow: hidden;
+  }
+
+  .index-hero-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(18rem, 0.7fr);
+    align-items: end;
+    gap: clamp(2rem, 7vw, 7rem);
+    margin-top: 2.5rem;
+  }
+
+  .display-title {
+    max-width: 58rem;
+    margin: 0;
+  }
+
+  .index-note {
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 0.78rem;
+  }
+
+  .project-index {
+    background: rgba(255, 255, 255, 0.012);
+  }
+
+  .index-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 2.5rem;
+    padding-bottom: 1.25rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .index-toolbar h2 {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+  }
+
+  .index-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    color: var(--muted);
+    font-size: 0.68rem;
+  }
+
+  .index-legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+  }
+
+  .dot {
+    width: 0.38rem;
+    height: 0.38rem;
+    border-radius: 50%;
+  }
+
+  .dot--public {
+    background: var(--yellow);
+  }
+  .dot--private {
+    background: var(--blue);
+  }
+
+  .project-index-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(4rem, 8vw, 8rem) clamp(2rem, 5vw, 5rem);
+  }
+
+  .project-index-grid > :global(article:nth-child(3n)) {
+    grid-column: 1 / -1;
+    width: min(75%, 56rem);
+    margin-inline: auto;
+  }
+
+  .project-index-close {
+    padding-block: clamp(4rem, 8vw, 7rem);
+    background: var(--ink-soft);
+  }
+
+  .close-grid {
+    display: grid;
+    grid-template-columns: 0.5fr 1.5fr auto;
+    align-items: center;
+    gap: 2rem;
+  }
+
+  .close-grid p,
+  .close-grid h2 {
+    margin: 0;
+  }
+
+  .close-grid h2 {
+    font-size: clamp(2rem, 4vw, 3.8rem);
+    font-weight: 610;
+  }
+
+  @media (max-width: 48rem) {
+    .index-hero-grid,
+    .project-index-grid,
+    .close-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .project-index-grid > :global(article:nth-child(3n)) {
+      grid-column: auto;
+      width: 100%;
+    }
+
+    .index-toolbar {
+      align-items: flex-start;
+      flex-direction: column;
+    }
+
+    .close-grid .button {
+      width: max-content;
+    }
+  }
+</style>

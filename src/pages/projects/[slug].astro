@@ -1,0 +1,842 @@
+---
+import { getCollection, type CollectionEntry } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import CaseStudyDiagram from '@/components/CaseStudyDiagram.astro';
+import Icon from '@/components/Icon.astro';
+import ProjectArtwork from '@/components/ProjectArtwork.astro';
+import ProjectScreenshot from '@/components/ProjectScreenshot.astro';
+import { profile } from '@/data/profile';
+import { projectPath, withBase } from '@/lib/paths';
+
+export async function getStaticPaths() {
+  const projects = (await getCollection('projects')).sort((a, b) => a.data.order - b.data.order);
+  return projects.map((project, index) => ({
+    params: { slug: project.id },
+    props: {
+      project,
+      previous: projects[(index - 1 + projects.length) % projects.length]!,
+      next: projects[(index + 1) % projects.length]!,
+      index,
+      total: projects.length,
+    },
+  }));
+}
+
+interface Props {
+  project: CollectionEntry<'projects'>;
+  previous: CollectionEntry<'projects'>;
+  next: CollectionEntry<'projects'>;
+  index: number;
+  total: number;
+}
+
+const { project, previous, next, index, total } = Astro.props as Props;
+const { data } = project;
+const externalLinks = [
+  data.githubUrl && { label: 'View source', href: data.githubUrl },
+  data.releaseUrl && { label: 'View release', href: data.releaseUrl },
+  data.liveUrl && { label: 'Open live project', href: data.liveUrl },
+].filter(Boolean) as { label: string; href: string }[];
+
+const projectSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'CreativeWork',
+  name: data.title,
+  description: data.summary,
+  dateCreated: data.year,
+  author: { '@type': 'Person', name: profile.name },
+  url: new URL(projectPath(project.id), Astro.site ?? Astro.url.origin).toString(),
+  keywords: data.technologies.join(', '),
+};
+---
+
+<BaseLayout
+  title={`${data.title} Case Study — ${profile.name}`}
+  description={data.summary}
+  activePage="work"
+  pageType="article"
+>
+  <script is:inline type="application/ld+json" set:html={JSON.stringify(projectSchema)} />
+
+  <article class:list={['case-study', `case-study--${data.accent}`]}>
+    <header class="case-hero court-corner">
+      <div class="shell">
+        <a class="back-link" href={withBase('/projects')}
+          ><span aria-hidden="true">←</span> All projects</a
+        >
+        <div class="case-kicker">
+          <span>{String(index + 1).padStart(2, '0')} / {String(total).padStart(2, '0')}</span>
+          <span>{data.category}</span>
+          <span>{data.year}</span>
+        </div>
+        <div class="case-title-grid">
+          <h1>{data.title}</h1>
+          <div class="case-intro">
+            <p>{data.summary}</p>
+            <div class="case-actions">
+              {
+                externalLinks.map((link, linkIndex) => (
+                  <a
+                    class:list={['button', { 'button--primary': linkIndex === 0 }]}
+                    href={link.href}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {link.label} <Icon name="arrow" size={16} />
+                  </a>
+                ))
+              }
+              {
+                externalLinks.length === 0 && (
+                  <span class="private-badge">
+                    <span aria-hidden="true" /> {data.repositoryVisibility}
+                  </span>
+                )
+              }
+            </div>
+          </div>
+        </div>
+        <div class="hero-artwork">
+          <ProjectArtwork kind={data.cover} title={data.title} accent={data.accent} />
+        </div>
+      </div>
+    </header>
+
+    <section class="case-overview page-section section-line" aria-labelledby="overview-title">
+      <div class="case-shell shell">
+        <aside class="case-rail">
+          <p class="meta-label">Project overview</p>
+          <dl>
+            <div><dt>Role</dt><dd>{data.role}</dd></div>
+            <div><dt>Status</dt><dd>{data.status}</dd></div>
+            <div>
+              <dt>Visibility</dt><dd>{data.private ? 'Private / sanitized' : 'Public source'}</dd>
+            </div>
+          </dl>
+        </aside>
+        <div class="case-body">
+          <p class="section-index">01 / Overview</p>
+          <h2 id="overview-title">What I set out to build.</h2>
+          <p class="case-lede">{data.description}</p>
+          {
+            data.private && (
+              <div class="privacy-note">
+                <strong>Public-safe case study.</strong>
+                <p>
+                  This overview uses verified architecture and implementation details while omitting
+                  private source code, credentials, datasets, paths, and proprietary material.
+                </p>
+              </div>
+            )
+          }
+          <div class="ownership-block">
+            <h3>My ownership</h3>
+            <ul>
+              {data.responsibilities.map((item) => <li>{item}</li>)}
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="case-problem page-section section-line" aria-labelledby="problem-title">
+      <div class="case-shell shell">
+        <aside class="case-rail"><p class="meta-label">Problem / Constraints</p></aside>
+        <div class="case-body">
+          <p class="section-index">02 / Frame the problem</p>
+          <h2 id="problem-title">The work before the build.</h2>
+          <blockquote>{data.problem}</blockquote>
+          <div class="constraint-grid">
+            {
+              data.constraints.map((constraint, constraintIndex) => (
+                <article>
+                  <>
+                    <span>0{constraintIndex + 1}</span>
+                    <p>{constraint}</p>
+                  </>
+                </article>
+              ))
+            }
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="case-solution page-section section-line" aria-labelledby="solution-title">
+      <div class="case-shell shell">
+        <aside class="case-rail"><p class="meta-label">Solution / Architecture</p></aside>
+        <div class="case-body">
+          <p class="section-index">03 / Build the system</p>
+          <h2 id="solution-title">A solution with clear boundaries.</h2>
+          <p class="case-lede">{data.solution}</p>
+          <ol class="architecture-flow">
+            {
+              data.architecture.map((layer, layerIndex) => (
+                <li>
+                  <span>{String(layerIndex + 1).padStart(2, '0')}</span>
+                  <div>
+                    <>
+                      <h3>{layer.label}</h3>
+                      <p>{layer.detail}</p>
+                    </>
+                  </div>
+                </li>
+              ))
+            }
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <section class="case-decisions page-section section-line" aria-labelledby="decisions-title">
+      <div class="shell">
+        <div class="case-section-heading">
+          <p class="section-index">04 / Technical decisions</p>
+          <h2 id="decisions-title">Trade-offs made visible.</h2>
+        </div>
+        <div class="decision-grid">
+          {
+            data.decisions.map((decision, decisionIndex) => (
+              <article>
+                <span>{String(decisionIndex + 1).padStart(2, '0')}</span>
+                <h3>{decision.title}</h3>
+                <p>{decision.detail}</p>
+              </article>
+            ))
+          }
+        </div>
+      </div>
+    </section>
+
+    <section class="case-details page-section section-line" aria-labelledby="details-title">
+      <div class="case-shell shell">
+        <aside class="case-rail"><p class="meta-label">Function / Challenge</p></aside>
+        <div class="case-body">
+          <p class="section-index">05 / Product detail</p>
+          <h2 id="details-title">What the system does.</h2>
+          <div class="detail-columns">
+            <div>
+              <h3>Key functionality</h3>
+              <ul class="check-list">{data.functionality.map((item) => <li>{item}</li>)}</ul>
+            </div>
+            <div>
+              <h3>Hard parts</h3>
+              <ul class="check-list check-list--challenge">
+                {data.challenges.map((item) => <li>{item}</li>)}
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="case-gallery page-section section-line" aria-labelledby="gallery-title">
+      <div class="shell">
+        <div class="case-section-heading case-section-heading--split">
+          <div>
+            <p class="section-index">06 / System views</p><h2 id="gallery-title">
+              Architecture, not theatre.
+            </h2>
+          </div>
+          <p>
+            Verified screenshots appear when available; clearly labelled conceptual diagrams explain
+            the rest without pretending to be captured interfaces.
+          </p>
+        </div>
+        <div class="diagram-grid">
+          {
+            data.gallery.map((item, galleryIndex) =>
+              item.image ? (
+                <ProjectScreenshot
+                  src={item.image}
+                  alt={item.imageAlt}
+                  title={item.title}
+                  description={item.description}
+                  index={galleryIndex}
+                />
+              ) : (
+                <CaseStudyDiagram
+                  visual={item.visual}
+                  title={item.title}
+                  description={item.description}
+                  accent={data.accent}
+                  index={galleryIndex}
+                />
+              ),
+            )
+          }
+        </div>
+      </div>
+    </section>
+
+    <section class="case-outcome page-section section-line" aria-labelledby="outcome-title">
+      <div class="case-shell shell">
+        <aside class="case-rail"><p class="meta-label">Test / Deliver / Learn</p></aside>
+        <div class="case-body">
+          <p class="section-index">07 / Outcome</p>
+          <h2 id="outcome-title">Evidence at the finish line.</h2>
+          <p class="outcome-quote">{data.outcome}</p>
+          <div class="outcome-grid">
+            <div>
+              <h3>Testing & delivery</h3>
+              <ul>{data.testing.map((item) => <li>{item}</li>)}</ul>
+            </div>
+            <div>
+              <h3>What I learned</h3>
+              <ul>{data.lessons.map((item) => <li>{item}</li>)}</ul>
+            </div>
+          </div>
+          <div class="stack-block">
+            <p class="meta-label">Technology stack</p>
+            <ul class="tag-list" aria-label="Technology stack">
+              {data.technologies.map((technology) => <li class="tag">{technology}</li>)}
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <nav class="project-pagination section-line" aria-label="Project navigation">
+      <a href={projectPath(previous.id)}>
+        <span class="meta-label">← Previous case study</span>
+        <strong>{previous.data.shortTitle}</strong>
+      </a>
+      <a href={projectPath(next.id)}>
+        <span class="meta-label">Next case study →</span>
+        <strong>{next.data.shortTitle}</strong>
+      </a>
+    </nav>
+  </article>
+</BaseLayout>
+
+<style>
+  .case-study {
+    --case-accent: var(--blue);
+  }
+  .case-study--yellow {
+    --case-accent: var(--yellow);
+  }
+  .case-study--cyan {
+    --case-accent: #66d9d2;
+  }
+  .case-study--coral {
+    --case-accent: var(--coral);
+  }
+  .case-study--slate {
+    --case-accent: var(--muted);
+  }
+
+  .case-hero {
+    position: relative;
+    padding-block: clamp(3rem, 7vw, 6rem) 0;
+    overflow: hidden;
+  }
+
+  .back-link {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--muted);
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  .back-link:hover {
+    color: var(--paper);
+  }
+
+  .case-kicker {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-block: clamp(2.5rem, 6vw, 5rem) 1.5rem;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .case-kicker span + span::before {
+    margin-right: 0.75rem;
+    color: var(--line-strong);
+    content: '/';
+  }
+
+  .case-kicker span:first-child {
+    color: var(--case-accent);
+  }
+
+  .case-title-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(18rem, 0.55fr);
+    align-items: end;
+    gap: clamp(2rem, 7vw, 7rem);
+  }
+
+  .case-title-grid h1 {
+    max-width: 60rem;
+    margin: 0;
+    font-size: clamp(4rem, 9vw, 9rem);
+    font-weight: 630;
+    letter-spacing: -0.075em;
+    line-height: 0.84;
+  }
+
+  .case-intro > p {
+    color: var(--muted-strong);
+    font-size: clamp(1rem, 1.7vw, 1.2rem);
+  }
+
+  .case-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 1.5rem;
+  }
+
+  .private-badge {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.65rem 0.85rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    color: var(--muted-strong);
+    font-family: var(--font-mono);
+    font-size: 0.64rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .private-badge > span {
+    width: 0.4rem;
+    height: 0.4rem;
+    border-radius: 50%;
+    background: var(--case-accent);
+  }
+
+  .hero-artwork {
+    margin-top: clamp(3rem, 7vw, 6rem);
+    transform: translateY(1px);
+  }
+
+  .case-shell {
+    display: grid;
+    grid-template-columns: minmax(10rem, 0.38fr) minmax(0, 1.62fr);
+    gap: clamp(2rem, 8vw, 8rem);
+  }
+
+  .case-rail {
+    min-width: 0;
+  }
+
+  .case-rail > .meta-label {
+    position: sticky;
+    top: 6.5rem;
+  }
+
+  .case-rail dl {
+    margin-top: 3rem;
+  }
+
+  .case-rail dl div {
+    padding-block: 0.8rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .case-rail dt {
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .case-rail dd {
+    margin: 0.35rem 0 0;
+    color: var(--muted-strong);
+    font-size: 0.75rem;
+  }
+
+  .case-body {
+    max-width: 55rem;
+  }
+
+  .case-body > .section-index,
+  .case-section-heading .section-index {
+    margin-bottom: 1rem;
+    color: var(--case-accent);
+  }
+
+  .case-body > h2,
+  .case-section-heading h2 {
+    margin: 0 0 2rem;
+    font-size: clamp(2.8rem, 5.8vw, 5.8rem);
+    font-weight: 610;
+    letter-spacing: -0.065em;
+  }
+
+  .case-lede {
+    color: var(--muted-strong);
+    font-size: clamp(1.12rem, 2.1vw, 1.45rem);
+    line-height: 1.58;
+  }
+
+  .privacy-note {
+    margin-block: 2rem;
+    padding: 1.25rem;
+    border: 1px solid color-mix(in srgb, var(--case-accent) 36%, transparent);
+    border-left: 3px solid var(--case-accent);
+    background: color-mix(in srgb, var(--case-accent) 6%, transparent);
+  }
+
+  .privacy-note strong {
+    display: block;
+    margin-bottom: 0.3rem;
+    font-size: 0.82rem;
+  }
+
+  .privacy-note p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.76rem;
+  }
+
+  .ownership-block,
+  .stack-block {
+    margin-top: 3rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--line);
+  }
+
+  .ownership-block h3,
+  .detail-columns h3,
+  .outcome-grid h3 {
+    margin-bottom: 1rem;
+    font-size: 1.1rem;
+    font-weight: 650;
+    letter-spacing: -0.025em;
+  }
+
+  .ownership-block ul,
+  .outcome-grid ul {
+    margin: 0;
+    padding-left: 1.2rem;
+    color: var(--muted);
+  }
+
+  .ownership-block li,
+  .outcome-grid li {
+    margin-bottom: 0.7rem;
+    padding-left: 0.4rem;
+  }
+
+  blockquote {
+    margin: 0 0 3rem;
+    padding-left: 1.5rem;
+    border-left: 3px solid var(--case-accent);
+    color: var(--paper);
+    font-family: var(--font-display);
+    font-size: clamp(1.7rem, 3.3vw, 3rem);
+    font-weight: 530;
+    letter-spacing: -0.04em;
+    line-height: 1.2;
+  }
+
+  .constraint-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    border-top: 1px solid var(--line);
+    border-left: 1px solid var(--line);
+  }
+
+  .constraint-grid article {
+    min-height: 14rem;
+    padding: 1.25rem;
+    border-right: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .constraint-grid span,
+  .decision-grid > article > span {
+    color: var(--case-accent);
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+  }
+
+  .constraint-grid p {
+    margin: 3.5rem 0 0;
+    color: var(--muted-strong);
+    font-size: 0.78rem;
+  }
+
+  .architecture-flow {
+    margin: 3rem 0 0;
+    padding: 0;
+    border-top: 1px solid var(--line);
+    list-style: none;
+  }
+
+  .architecture-flow li {
+    position: relative;
+    display: grid;
+    grid-template-columns: 4rem 1fr;
+    gap: 1rem;
+    padding-block: 1.5rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .architecture-flow li:not(:last-child)::after {
+    position: absolute;
+    bottom: -0.35rem;
+    left: 1rem;
+    width: 0.65rem;
+    height: 0.65rem;
+    transform: rotate(45deg);
+    border-right: 1px solid var(--case-accent);
+    border-bottom: 1px solid var(--case-accent);
+    background: var(--ink);
+    content: '';
+  }
+
+  .architecture-flow > li > span {
+    color: var(--case-accent);
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+  }
+
+  .architecture-flow h3 {
+    margin: 0 0 0.4rem;
+    font-size: 1.25rem;
+    font-weight: 650;
+  }
+
+  .architecture-flow p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.83rem;
+  }
+
+  .case-decisions,
+  .case-gallery {
+    background: var(--ink-soft);
+  }
+
+  .case-section-heading {
+    max-width: 56rem;
+    margin-bottom: clamp(2.5rem, 6vw, 5rem);
+  }
+
+  .decision-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    border-top: 1px solid var(--line);
+    border-left: 1px solid var(--line);
+  }
+
+  .decision-grid article {
+    min-height: 22rem;
+    padding: clamp(1.5rem, 3vw, 2.5rem);
+    border-right: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .decision-grid h3 {
+    margin: 5rem 0 1rem;
+    font-size: clamp(1.55rem, 2.5vw, 2.3rem);
+    font-weight: 610;
+  }
+
+  .decision-grid p {
+    color: var(--muted);
+    font-size: 0.82rem;
+  }
+
+  .detail-columns,
+  .outcome-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: clamp(2rem, 6vw, 5rem);
+  }
+
+  .check-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .check-list li {
+    position: relative;
+    padding: 0.85rem 0 0.85rem 1.8rem;
+    border-bottom: 1px solid var(--line);
+    color: var(--muted-strong);
+    font-size: 0.8rem;
+  }
+
+  .check-list li::before {
+    position: absolute;
+    top: 1.15rem;
+    left: 0;
+    width: 0.55rem;
+    height: 0.3rem;
+    transform: rotate(-45deg);
+    border-bottom: 2px solid var(--case-accent);
+    border-left: 2px solid var(--case-accent);
+    content: '';
+  }
+
+  .check-list--challenge li::before {
+    width: 0.5rem;
+    height: 0.5rem;
+    transform: none;
+    border: 1px solid var(--case-accent);
+    border-radius: 50%;
+  }
+
+  .case-section-heading--split {
+    display: grid;
+    max-width: none;
+    grid-template-columns: 1.4fr 0.6fr;
+    align-items: end;
+    gap: 3rem;
+  }
+
+  .case-section-heading--split > p {
+    color: var(--muted);
+    font-size: 0.82rem;
+  }
+
+  .diagram-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(2rem, 5vw, 4rem);
+  }
+
+  .diagram-grid > :global(figure:first-child) {
+    grid-column: 1 / -1;
+    width: min(78%, 60rem);
+    margin-inline: auto;
+  }
+
+  .outcome-quote {
+    margin-block: 2rem 3.5rem;
+    color: var(--paper);
+    font-family: var(--font-display);
+    font-size: clamp(1.8rem, 3.5vw, 3.4rem);
+    font-weight: 550;
+    letter-spacing: -0.04em;
+    line-height: 1.2;
+  }
+
+  .outcome-grid > div {
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--line);
+  }
+
+  .outcome-grid ul {
+    font-size: 0.82rem;
+  }
+
+  .stack-block .meta-label {
+    margin-bottom: 1rem;
+  }
+
+  .project-pagination {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .project-pagination a {
+    display: flex;
+    min-height: 14rem;
+    justify-content: center;
+    flex-direction: column;
+    padding: clamp(2rem, 5vw, 5rem);
+    background: var(--ink-soft);
+    text-decoration: none;
+    transition: background 180ms ease;
+  }
+
+  .project-pagination a + a {
+    align-items: flex-end;
+    border-left: 1px solid var(--line);
+    text-align: right;
+  }
+
+  .project-pagination a:hover {
+    background: var(--ink-raised);
+  }
+
+  .project-pagination strong {
+    margin-top: 0.6rem;
+    font-family: var(--font-display);
+    font-size: clamp(2rem, 4vw, 4rem);
+    letter-spacing: -0.055em;
+  }
+
+  @media (max-width: 56rem) {
+    .case-title-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .case-intro {
+      max-width: 40rem;
+    }
+
+    .case-shell {
+      grid-template-columns: 1fr;
+    }
+
+    .case-rail > .meta-label {
+      position: static;
+    }
+    .case-rail dl {
+      display: none;
+    }
+    .case-body {
+      max-width: none;
+    }
+    .constraint-grid,
+    .decision-grid {
+      grid-template-columns: 1fr;
+    }
+    .constraint-grid article {
+      min-height: auto;
+    }
+    .constraint-grid p {
+      margin-top: 2rem;
+    }
+    .decision-grid article {
+      min-height: auto;
+    }
+    .decision-grid h3 {
+      margin-top: 2.5rem;
+    }
+  }
+
+  @media (max-width: 42rem) {
+    .detail-columns,
+    .outcome-grid,
+    .case-section-heading--split,
+    .diagram-grid,
+    .project-pagination {
+      grid-template-columns: 1fr;
+    }
+
+    .diagram-grid > :global(figure:first-child) {
+      grid-column: auto;
+      width: 100%;
+    }
+
+    .project-pagination a + a {
+      align-items: flex-start;
+      border-top: 1px solid var(--line);
+      border-left: 0;
+      text-align: left;
+    }
+  }
+</style>

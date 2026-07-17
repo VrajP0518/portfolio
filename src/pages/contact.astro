@@ -1,0 +1,221 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import ContactCTA from '@/components/ContactCTA.astro';
+import Icon from '@/components/Icon.astro';
+import { profile, profileLinks } from '@/data/profile';
+---
+
+<BaseLayout
+  title={`Contact — ${profile.name}`}
+  description="Contact Vraj Patel about software development, product engineering, desktop applications, data, and machine-learning work."
+  activePage="contact"
+>
+  <section class="contact-hero court-corner" aria-labelledby="contact-page-title">
+    <div class="contact-hero-grid shell">
+      <div>
+        <p class="eyebrow">05 / Contact</p>
+        <h1 class="display-title" id="contact-page-title">
+          Good software starts with a useful conversation.
+        </h1>
+      </div>
+      <div class="contact-intro">
+        <p class="lede">
+          If you’re hiring, building a thoughtful product, or untangling a complicated workflow, I’d
+          be glad to hear what you’re working on.
+        </p>
+        <a class="button button--primary" href={profileLinks.email}>
+          {profile.email}
+          <Icon name="mail" size={17} />
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <section class="contact-options section-line" aria-labelledby="contact-options-title">
+    <h2 class="sr-only" id="contact-options-title">Ways to connect</h2>
+    <div class="contact-option-grid shell">
+      <a href={profileLinks.email}>
+        <span class="option-index">01</span><span class="meta-label">Direct</span>
+        <strong>Email</strong><p>
+          Best for opportunities, project conversations, and a proper introduction.
+        </p>
+        <Icon name="arrow" size={24} />
+      </a>
+      <a href={profile.linkedin} target="_blank" rel="noreferrer">
+        <span class="option-index">02</span><span class="meta-label">Professional</span>
+        <strong>LinkedIn</strong><p>Connect for experience, education, and professional updates.</p>
+        <Icon name="arrow" size={24} />
+      </a>
+      <a href={profile.github} target="_blank" rel="noreferrer">
+        <span class="option-index">03</span><span class="meta-label">Code</span>
+        <strong>GitHub</strong><p>
+          Review public repositories, releases, and the source behind selected work.
+        </p>
+        <Icon name="arrow" size={24} />
+      </a>
+      <a href={profileLinks.resume} target="_blank" rel="noreferrer">
+        <span class="option-index">04</span><span class="meta-label">One page</span>
+        <strong>Résumé</strong><p>Open the current PDF résumé in a new browser tab.</p>
+        <Icon name="arrow" size={24} />
+      </a>
+    </div>
+  </section>
+
+  <section class="contact-context page-section section-line" aria-labelledby="context-title">
+    <div class="context-grid shell">
+      <div>
+        <p class="section-index">A useful first message</p><h2 id="context-title">
+          Context makes the first rally better.
+        </h2>
+      </div>
+      <div>
+        <p>When you write, a little context helps:</p>
+        <ul>
+          <li>What are you building or hiring for?</li>
+          <li>What problem needs to become clearer?</li>
+          <li>What timeline or next step do you have in mind?</li>
+        </ul>
+        <div class="location-line">
+          <span>{profile.location}</span><span>{profile.timezone}</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <ContactCTA />
+</BaseLayout>
+
+<style>
+  .contact-hero {
+    position: relative;
+    padding-block: clamp(5rem, 11vw, 9rem);
+    overflow: hidden;
+  }
+
+  .contact-hero-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(18rem, 0.65fr);
+    align-items: end;
+    gap: clamp(3rem, 8vw, 8rem);
+  }
+
+  .display-title {
+    margin: 2rem 0 0;
+  }
+
+  .contact-intro .button {
+    max-width: 100%;
+    margin-top: 1.5rem;
+    overflow-wrap: anywhere;
+  }
+
+  .contact-options {
+    background: var(--ink-soft);
+  }
+
+  .contact-option-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    border-left: 1px solid var(--line);
+  }
+
+  .contact-option-grid > a {
+    position: relative;
+    display: grid;
+    min-height: 21rem;
+    grid-template-columns: auto 1fr auto;
+    align-content: start;
+    gap: 1.2rem;
+    padding: clamp(1.5rem, 4vw, 3rem);
+    border-right: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    text-decoration: none;
+    transition: background 180ms ease;
+  }
+
+  .contact-option-grid > a:hover {
+    background: var(--ink-raised);
+  }
+
+  .option-index {
+    color: var(--yellow);
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+  }
+
+  .contact-option-grid strong {
+    grid-column: 1 / -1;
+    margin-top: 3rem;
+    font-family: var(--font-display);
+    font-size: clamp(2.7rem, 5vw, 4.8rem);
+    letter-spacing: -0.06em;
+    line-height: 0.9;
+  }
+
+  .contact-option-grid p {
+    grid-column: 1 / -1;
+    max-width: 29rem;
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.8rem;
+  }
+
+  .contact-option-grid > a > svg {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  .context-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(18rem, 0.6fr);
+    align-items: end;
+    gap: clamp(3rem, 9vw, 9rem);
+  }
+
+  .context-grid h2 {
+    margin: 1rem 0 0;
+    font-size: clamp(3rem, 6vw, 6rem);
+    font-weight: 610;
+    letter-spacing: -0.065em;
+  }
+
+  .context-grid > div:last-child > p {
+    color: var(--muted-strong);
+  }
+
+  .context-grid ul {
+    margin: 1.5rem 0 2.5rem;
+    padding-left: 1.2rem;
+    color: var(--muted);
+  }
+
+  .context-grid li {
+    margin-bottom: 0.65rem;
+  }
+
+  .location-line {
+    display: flex;
+    gap: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .location-line span + span::before {
+    margin-right: 1rem;
+    color: var(--line-strong);
+    content: '/';
+  }
+
+  @media (max-width: 48rem) {
+    .contact-hero-grid,
+    .contact-option-grid,
+    .context-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

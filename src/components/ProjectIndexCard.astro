@@ -1,0 +1,123 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import Icon from '@/components/Icon.astro';
+import ProjectArtwork from '@/components/ProjectArtwork.astro';
+import { projectPath } from '@/lib/paths';
+
+interface Props {
+  project: CollectionEntry<'projects'>;
+  index: number;
+}
+
+const { project, index } = Astro.props;
+const { data } = project;
+---
+
+<article class="index-card">
+  <a
+    href={projectPath(project.id)}
+    class="index-visual"
+    aria-label={`Open ${data.title} case study`}
+  >
+    <ProjectArtwork kind={data.cover} title={data.title} accent={data.accent} compact />
+  </a>
+  <div class="index-copy">
+    <div class="index-meta">
+      <span>{String(index + 1).padStart(2, '0')}</span>
+      <span>{data.year}</span>
+      <span>{data.private ? 'Private / sanitized' : 'Public'}</span>
+    </div>
+    <p class="meta-label">{data.category}</p>
+    <h2><a href={projectPath(project.id)}>{data.title}</a></h2>
+    <p>{data.summary}</p>
+    <div class="index-footer">
+      <ul class="tag-list" aria-label={`${data.title} technology stack`}>
+        {data.technologies.slice(0, 4).map((technology) => <li class="tag">{technology}</li>)}
+      </ul>
+      <a
+        class="text-link"
+        href={projectPath(project.id)}
+        aria-label={`Read ${data.title} case study`}
+      >
+        Read case study <Icon name="arrow" size={15} />
+      </a>
+    </div>
+  </div>
+</article>
+
+<style>
+  .index-card {
+    min-width: 0;
+  }
+
+  .index-visual {
+    display: block;
+    margin-bottom: 1.5rem;
+    border-radius: var(--radius-lg);
+    text-decoration: none;
+    transition: transform 240ms var(--ease-out);
+  }
+
+  .index-visual:hover {
+    transform: translateY(-5px);
+  }
+
+  .index-copy {
+    padding-inline: 0.25rem;
+  }
+
+  .index-meta {
+    display: flex;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 0.59rem;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+  }
+
+  .index-meta span + span::before {
+    margin-right: 0.75rem;
+    color: var(--line-strong);
+    content: '/';
+  }
+
+  h2 {
+    margin: 0.6rem 0 1rem;
+    font-size: clamp(2rem, 4vw, 3.25rem);
+    font-weight: 610;
+  }
+
+  h2 a {
+    text-decoration: none;
+  }
+
+  .index-copy > p:not(.meta-label) {
+    min-height: 5rem;
+    color: var(--muted);
+    font-size: 0.88rem;
+  }
+
+  .index-footer {
+    display: flex;
+    min-height: 4rem;
+    justify-content: space-between;
+    align-items: end;
+    gap: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--line);
+  }
+
+  .text-link {
+    flex: none;
+    font-size: 0.75rem;
+  }
+
+  @media (max-width: 34rem) {
+    .index-footer {
+      align-items: start;
+      flex-direction: column;
+    }
+  }
+</style>

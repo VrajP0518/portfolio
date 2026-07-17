@@ -1,0 +1,68 @@
+---
+interface Props {
+  index: string;
+  title: string;
+  description?: string;
+  align?: 'left' | 'split';
+  headingId?: string;
+}
+
+const { index, title, description, align = 'split', headingId } = Astro.props;
+---
+
+<header class:list={['section-heading', `section-heading--${align}`]}>
+  <p class="section-index">{index}</p>
+  <h2 class="section-title" id={headingId}>{title}</h2>
+  {description && <p class="section-description">{description}</p>}
+</header>
+
+<style>
+  .section-heading {
+    display: grid;
+    margin-bottom: clamp(2.75rem, 6vw, 5rem);
+    gap: 1.25rem;
+  }
+
+  .section-heading--split {
+    grid-template-columns: minmax(4rem, 1fr) minmax(0, 4fr) minmax(16rem, 2fr);
+    align-items: end;
+  }
+
+  .section-heading--left {
+    max-width: 52rem;
+    grid-template-columns: 1fr;
+  }
+
+  .section-index {
+    margin: 0;
+    color: var(--yellow);
+  }
+
+  .section-description {
+    max-width: 30rem;
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.95rem;
+  }
+
+  @media (max-width: 52rem) {
+    .section-heading--split {
+      grid-template-columns: auto 1fr;
+      align-items: start;
+    }
+
+    .section-heading--split .section-description {
+      grid-column: 2;
+    }
+  }
+
+  @media (max-width: 35rem) {
+    .section-heading--split {
+      grid-template-columns: 1fr;
+    }
+
+    .section-heading--split .section-description {
+      grid-column: auto;
+    }
+  }
+</style>

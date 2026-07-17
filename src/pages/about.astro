@@ -1,0 +1,486 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import ContactCTA from '@/components/ContactCTA.astro';
+import Icon from '@/components/Icon.astro';
+import SectionHeading from '@/components/SectionHeading.astro';
+import { capabilityGroups } from '@/data/capabilities';
+import { education, experience } from '@/data/experience';
+import { profile, profileLinks } from '@/data/profile';
+---
+
+<BaseLayout
+  title={`About & Experience — ${profile.name}`}
+  description="About Vraj Patel: a Toronto computer science student, software developer, product builder, and volleyball coach."
+  activePage="about"
+>
+  <section
+    class="about-hero court-corner"
+    data-nav-section="about"
+    aria-labelledby="about-page-title"
+  >
+    <div class="about-hero-grid shell">
+      <div>
+        <p class="eyebrow">02 / About & experience</p>
+        <h1 class="display-title" id="about-page-title">
+          Curious enough to explore.<br /><span>Practical enough to ship.</span>
+        </h1>
+      </div>
+      <div class="about-intro">
+        <p class="lede">
+          I’m Vraj, a computer science student and software developer in Toronto. I build across
+          desktop apps, web products, machine learning, data, and operational automation.
+        </p>
+        <div class="button-row">
+          <a
+            class="button button--primary"
+            href={profileLinks.resume}
+            target="_blank"
+            rel="noreferrer"
+          >
+            View résumé <Icon name="arrow" size={16} />
+          </a>
+          <a class="button" href={profileLinks.email}
+            >Start a conversation <Icon name="mail" size={16} /></a
+          >
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="personal-story page-section section-line" aria-labelledby="story-title">
+    <div class="story-grid shell">
+      <aside><p class="meta-label">The short version</p></aside>
+      <div class="story-copy">
+        <h2 id="story-title">I like the moment when a messy process becomes a clear product.</h2>
+        <div class="story-columns">
+          <p>
+            My projects often start with ambiguity: repository history that does not explain the
+            work, simulation data that needs a replay, model outputs that need context, or an
+            operational report that takes too many manual steps. I enjoy finding the structure
+            inside that mess.
+          </p>
+          <p>
+            That means I care about more than getting code to run. I think about what the interface
+            needs to communicate, where the data came from, what can fail, how someone will verify
+            the result, and how the product gets delivered.
+          </p>
+        </div>
+      </div>
+      <div class="rotation-card">
+        <div class="rotation-copy">
+          <span class="section-index">Beyond the screen</span>
+          <h3>Volleyball keeps the team in the frame.</h3>
+          <p>
+            Coaching reinforces the same habits I value in software: read the system, communicate
+            early, make the next touch useful, and keep adapting through a long rally.
+          </p>
+        </div>
+        <div class="rotation-court" aria-hidden="true">
+          <svg viewBox="0 0 460 320">
+            <path d="M1 1h458v318H1zM230 1v318M1 160h458"></path>
+            <path class="rotation-path" d="M75 83C143 22 226 45 283 100s94 97 125 139"></path>
+          </svg>
+          <span style="--x: 16%; --y: 25%">1</span><span style="--x: 43%; --y: 34%">2</span>
+          <span style="--x: 30%; --y: 72%">3</span><span style="--x: 67%; --y: 28%">4</span>
+          <span style="--x: 83%; --y: 72%">5</span><span class="active" style="--x: 60%; --y: 62%"
+            >6</span
+          >
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section
+    class="experience-section page-section section-line"
+    id="experience"
+    data-nav-section="experience"
+    aria-labelledby="experience-title"
+  >
+    <div class="shell">
+      <SectionHeading
+        headingId="experience-title"
+        index="03 / Experience"
+        title="Work shaped by ownership."
+        description="Professional, team, and customer-facing experience—with private operational work described only at a public-safe level."
+      />
+
+      <div class="timeline">
+        {
+          experience.map((entry, index) => (
+            <article class="timeline-entry">
+              <div class="timeline-marker">
+                <span>{String(index + 1).padStart(2, '0')}</span>
+              </div>
+              <div class="timeline-heading">
+                <p class="meta-label">{entry.dateRange}</p>
+                <h3>{entry.role}</h3>
+                <p class="organization">{entry.organization}</p>
+                {entry.confidentiality && <span class="sanitized-label">Sanitized overview</span>}
+              </div>
+              <div class="timeline-detail">
+                <p>{entry.summary}</p>
+                <ul>
+                  {entry.contributions.map((contribution) => (
+                    <li>{contribution}</li>
+                  ))}
+                </ul>
+                <ul class="tag-list" aria-label={`${entry.role} technologies and capabilities`}>
+                  {entry.technologies.map((technology) => (
+                    <li class="tag">{technology}</li>
+                  ))}
+                </ul>
+              </div>
+            </article>
+          ))
+        }
+      </div>
+
+      <article class="education-card">
+        <div>
+          <p class="meta-label">Education</p><span class="education-mark" aria-hidden="true"
+            >TMU</span
+          >
+        </div>
+        <div>
+          <h3>{education.credential}</h3>
+          <p class="school">{education.school}</p>
+          <p>{education.detail}</p>
+        </div>
+        <span class="education-date">{education.dateRange}</span>
+      </article>
+    </div>
+  </section>
+
+  <section class="working-areas page-section section-line" aria-labelledby="working-title">
+    <div class="shell">
+      <SectionHeading
+        headingId="working-title"
+        index="04 / Working areas"
+        title="Broad range, grounded in products."
+        description="The stack changes with the problem. The habits—clear boundaries, useful states, evidence, and maintainable delivery—stay consistent."
+      />
+      <div class="working-grid">
+        {
+          capabilityGroups.map((group, index) => (
+            <article>
+              <span>{String(index + 1).padStart(2, '0')}</span>
+              <h3>{group.title}</h3>
+              <p>{group.description}</p>
+              <ul class="tag-list" aria-label={`${group.title} technologies`}>
+                {group.technologies.map((technology) => (
+                  <li class="tag">{technology}</li>
+                ))}
+              </ul>
+            </article>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <ContactCTA />
+</BaseLayout>
+
+<style>
+  .about-hero {
+    position: relative;
+    padding-block: clamp(5rem, 11vw, 9rem);
+    overflow: hidden;
+  }
+
+  .about-hero-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(18rem, 0.7fr);
+    align-items: end;
+    gap: clamp(3rem, 8vw, 8rem);
+  }
+
+  .display-title {
+    margin: 2rem 0 0;
+  }
+
+  .display-title span {
+    color: var(--blue-soft);
+  }
+
+  .about-intro .button-row {
+    margin-top: 2rem;
+  }
+
+  .personal-story {
+    background: rgba(255, 255, 255, 0.012);
+  }
+
+  .story-grid {
+    display: grid;
+    grid-template-columns: minmax(9rem, 0.35fr) minmax(0, 1.65fr);
+    gap: clamp(2rem, 8vw, 8rem);
+  }
+
+  .story-copy h2 {
+    max-width: 55rem;
+    margin-bottom: 3rem;
+    font-size: clamp(2.8rem, 6vw, 6rem);
+    font-weight: 610;
+    letter-spacing: -0.065em;
+  }
+
+  .story-columns {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: clamp(2rem, 5vw, 4rem);
+  }
+
+  .story-columns p {
+    color: var(--muted-strong);
+  }
+
+  .rotation-card {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: minmax(18rem, 0.65fr) minmax(0, 1.35fr);
+    align-items: center;
+    gap: clamp(2rem, 7vw, 7rem);
+    margin-top: clamp(3rem, 7vw, 6rem);
+    padding: clamp(1.5rem, 4vw, 3.5rem);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background: var(--ink-soft);
+  }
+
+  .rotation-copy h3 {
+    margin: 1rem 0;
+    font-size: clamp(2rem, 4vw, 3.7rem);
+    font-weight: 610;
+  }
+
+  .rotation-copy p {
+    color: var(--muted);
+  }
+
+  .rotation-court {
+    position: relative;
+  }
+
+  .rotation-court svg {
+    width: 100%;
+    fill: none;
+    stroke: var(--line-strong);
+  }
+
+  .rotation-court .rotation-path {
+    stroke: var(--yellow);
+    stroke-dasharray: 2 12;
+    stroke-linecap: round;
+    stroke-width: 2;
+  }
+
+  .rotation-court span {
+    position: absolute;
+    top: var(--y);
+    left: var(--x);
+    display: grid;
+    width: 2.2rem;
+    height: 2.2rem;
+    transform: translate(-50%, -50%);
+    place-items: center;
+    border: 1px solid var(--blue);
+    border-radius: 50%;
+    background: var(--ink-soft);
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+  }
+
+  .rotation-court span.active {
+    border-color: var(--yellow);
+    background: var(--yellow);
+    color: var(--ink);
+  }
+
+  .experience-section {
+    background: var(--ink-soft);
+  }
+
+  .timeline {
+    border-top: 1px solid var(--line);
+  }
+
+  .timeline-entry {
+    display: grid;
+    grid-template-columns: 4rem minmax(16rem, 0.7fr) minmax(0, 1.3fr);
+    gap: clamp(1.5rem, 5vw, 4rem);
+    padding-block: clamp(2rem, 5vw, 4rem);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .timeline-marker {
+    position: relative;
+  }
+
+  .timeline-marker span {
+    display: grid;
+    width: 2.5rem;
+    height: 2.5rem;
+    place-items: center;
+    border: 1px solid var(--line-strong);
+    border-radius: 50%;
+    color: var(--yellow);
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+  }
+
+  .timeline-heading h3 {
+    margin: 0.8rem 0 0.3rem;
+    font-size: clamp(1.8rem, 3.2vw, 2.8rem);
+    font-weight: 610;
+  }
+
+  .organization {
+    margin: 0;
+    color: var(--muted-strong);
+    font-size: 0.85rem;
+  }
+
+  .sanitized-label {
+    display: inline-flex;
+    margin-top: 1rem;
+    padding: 0.3rem 0.55rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    color: var(--blue-soft);
+    font-family: var(--font-mono);
+    font-size: 0.55rem;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+  }
+
+  .timeline-detail > p {
+    color: var(--muted-strong);
+  }
+
+  .timeline-detail > ul:not(.tag-list) {
+    margin: 1.25rem 0;
+    padding-left: 1.2rem;
+    color: var(--muted);
+    font-size: 0.8rem;
+  }
+
+  .timeline-detail > ul:not(.tag-list) li {
+    margin-bottom: 0.55rem;
+    padding-left: 0.35rem;
+  }
+
+  .education-card {
+    display: grid;
+    grid-template-columns: minmax(10rem, 0.45fr) minmax(0, 1.35fr) auto;
+    align-items: center;
+    gap: 2rem;
+    margin-top: 3rem;
+    padding: clamp(1.5rem, 4vw, 3rem);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background: rgba(255, 255, 255, 0.025);
+  }
+
+  .education-mark {
+    display: block;
+    margin-top: 2rem;
+    color: var(--blue-soft);
+    font-family: var(--font-display);
+    font-size: 3rem;
+    font-weight: 700;
+    letter-spacing: -0.08em;
+  }
+
+  .education-card h3 {
+    margin: 0 0 0.5rem;
+    font-size: clamp(1.6rem, 3vw, 2.5rem);
+    font-weight: 610;
+  }
+
+  .education-card p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.8rem;
+  }
+
+  .education-card .school {
+    margin-bottom: 0.75rem;
+    color: var(--paper);
+    font-weight: 700;
+  }
+
+  .education-date {
+    color: var(--yellow);
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .working-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    border-top: 1px solid var(--line);
+    border-left: 1px solid var(--line);
+  }
+
+  .working-grid article {
+    min-height: 19rem;
+    padding: clamp(1.4rem, 3vw, 2.3rem);
+    border-right: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .working-grid article > span {
+    color: var(--yellow);
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+  }
+
+  .working-grid h3 {
+    margin: 3rem 0 1rem;
+    font-size: clamp(1.45rem, 2.5vw, 2.1rem);
+    font-weight: 610;
+  }
+
+  .working-grid p {
+    color: var(--muted);
+    font-size: 0.8rem;
+  }
+
+  @media (max-width: 58rem) {
+    .about-hero-grid,
+    .story-grid,
+    .rotation-card {
+      grid-template-columns: 1fr;
+    }
+
+    .story-grid aside {
+      display: none;
+    }
+
+    .working-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  @media (max-width: 44rem) {
+    .story-columns,
+    .working-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .timeline-entry {
+      grid-template-columns: 3rem 1fr;
+    }
+
+    .timeline-detail {
+      grid-column: 2;
+    }
+
+    .education-card {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

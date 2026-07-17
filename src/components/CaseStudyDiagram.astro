@@ -1,0 +1,239 @@
+---
+type Visual = 'system' | 'flow' | 'detail';
+type Accent = 'blue' | 'yellow' | 'cyan' | 'coral' | 'slate';
+
+interface Props {
+  visual: Visual;
+  title: string;
+  description: string;
+  accent: Accent;
+  index: number;
+}
+
+const { visual, title, description, accent, index } = Astro.props;
+const colors: Record<Accent, string> = {
+  blue: '#4e8bff',
+  yellow: '#f6d365',
+  cyan: '#66d9d2',
+  coral: '#ee6a5c',
+  slate: '#a8b3be',
+};
+const color = colors[accent];
+---
+
+<figure class:list={['case-diagram', `case-diagram--${visual}`]}>
+  <div class="diagram-canvas">
+    <svg viewBox="0 0 720 440" role="img" aria-labelledby={`diagram-${index}`}>
+      <title id={`diagram-${index}`}>{title}: {description}</title>
+      <defs>
+        <pattern id={`diagram-grid-${index}`} width="40" height="40" patternUnits="userSpaceOnUse">
+          <path d="M40 0H0v40" fill="none" stroke="#f3efe6" stroke-opacity=".055"></path>
+        </pattern>
+        <filter id={`diagram-glow-${index}`} x="-50%" y="-50%" width="200%" height="200%">
+          <feGaussianBlur stdDeviation="12"></feGaussianBlur>
+        </filter>
+      </defs>
+      <rect width="720" height="440" fill={`url(#diagram-grid-${index})`}></rect>
+
+      {
+        visual === 'system' && (
+          <g>
+            <path
+              d="M176 220H300M420 220h124"
+              stroke="#f3efe6"
+              stroke-opacity=".3"
+              stroke-width="2"
+              stroke-dasharray="7 8"
+            />
+            <path
+              d="m292 212 8 8-8 8M536 212l8 8-8 8"
+              fill="none"
+              stroke={color}
+              stroke-width="3"
+            />
+            {[
+              { x: 116, l: 'INPUT' },
+              { x: 360, l: 'CORE' },
+              { x: 604, l: 'OUTPUT' },
+            ].map((node, nodeIndex) => (
+              <g transform={`translate(${node.x} 220)`}>
+                <circle
+                  r={nodeIndex === 1 ? '72' : '58'}
+                  fill="#132231"
+                  stroke={nodeIndex === 1 ? color : '#f3efe6'}
+                  stroke-opacity={nodeIndex === 1 ? '.8' : '.2'}
+                  stroke-width="2"
+                />
+                {nodeIndex === 1 && (
+                  <circle
+                    r="88"
+                    fill="none"
+                    stroke={color}
+                    stroke-opacity=".18"
+                    stroke-dasharray="3 10"
+                  />
+                )}
+                <text y="5" text-anchor="middle" class="diagram-label">
+                  {node.l}
+                </text>
+              </g>
+            ))}
+          </g>
+        )
+      }
+
+      {
+        visual === 'flow' && (
+          <g>
+            <path
+              d="M92 318C195 130 418 92 628 220"
+              fill="none"
+              stroke={color}
+              stroke-opacity=".18"
+              stroke-width="28"
+              filter={`url(#diagram-glow-${index})`}
+            />
+            <path
+              d="M92 318C195 130 418 92 628 220"
+              fill="none"
+              stroke={color}
+              stroke-width="4"
+              stroke-dasharray="2 13"
+              stroke-linecap="round"
+            />
+            {[
+              { x: 92, y: 318, n: '01' },
+              { x: 235, y: 164, n: '02' },
+              { x: 430, y: 132, n: '03' },
+              { x: 628, y: 220, n: '04' },
+            ].map((point) => (
+              <g transform={`translate(${point.x} ${point.y})`}>
+                <circle r="38" fill="#0e1a26" stroke={color} stroke-opacity=".7" />
+                <text y="5" text-anchor="middle" class="diagram-label">
+                  {point.n}
+                </text>
+              </g>
+            ))}
+          </g>
+        )
+      }
+
+      {
+        visual === 'detail' && (
+          <g>
+            <rect
+              x="110"
+              y="82"
+              width="500"
+              height="276"
+              rx="18"
+              fill="#0e1a26"
+              stroke="#f3efe6"
+              stroke-opacity=".15"
+            />
+            <path d="M110 142h500M270 142v216" stroke="#f3efe6" stroke-opacity=".13" />
+            <>
+              <circle cx="140" cy="112" r="6" fill="#ee6a5c" />
+              <circle cx="162" cy="112" r="6" fill="#f6d365" />
+              <circle cx="184" cy="112" r="6" fill="#66d9d2" />
+            </>
+            <g stroke-linecap="round">
+              <path
+                d="M142 184h83M142 222h55M142 260h94M142 298h67"
+                stroke="#f3efe6"
+                stroke-opacity=".24"
+                stroke-width="9"
+              />
+              <path
+                d="M310 192h152M310 230h238M310 268h188M310 306h111"
+                stroke="#f3efe6"
+                stroke-opacity=".18"
+                stroke-width="10"
+              />
+              <path d="M310 192h96M310 268h128" stroke={color} stroke-width="10" />
+            </g>
+            <circle cx="548" cy="306" r="28" fill={color} />
+            <path
+              d="m535 306 9 9 18-21"
+              fill="none"
+              stroke="#07111b"
+              stroke-width="5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </g>
+        )
+      }
+    </svg>
+    <span class="diagram-note">Conceptual diagram · not a UI screenshot</span>
+  </div>
+  <figcaption>
+    <span>{String(index + 1).padStart(2, '0')}</span>
+    <div><h3>{title}</h3><p>{description}</p></div>
+  </figcaption>
+</figure>
+
+<style>
+  .case-diagram {
+    min-width: 0;
+    margin: 0;
+  }
+
+  .diagram-canvas {
+    position: relative;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background: linear-gradient(145deg, var(--ink-raised), var(--ink));
+  }
+
+  .diagram-canvas svg {
+    width: 100%;
+  }
+
+  .diagram-label {
+    fill: #f3efe6;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+  }
+
+  .diagram-note {
+    position: absolute;
+    right: 1rem;
+    bottom: 0.75rem;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 0.52rem;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+  }
+
+  figcaption {
+    display: grid;
+    grid-template-columns: 2.25rem 1fr;
+    gap: 0.75rem;
+    padding-top: 1rem;
+  }
+
+  figcaption > span {
+    color: var(--yellow);
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+  }
+
+  h3 {
+    margin: 0 0 0.35rem;
+    font-size: 1.05rem;
+    font-weight: 650;
+    letter-spacing: -0.025em;
+  }
+
+  p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.78rem;
+    line-height: 1.55;
+  }
+</style>

@@ -1,0 +1,84 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Icon from '@/components/Icon.astro';
+import { profile } from '@/data/profile';
+import { withBase } from '@/lib/paths';
+---
+
+<BaseLayout
+  title={`Page Not Found — ${profile.name}`}
+  description="The requested page could not be found."
+  noindex
+>
+  <section class="not-found court-corner">
+    <div class="shell not-found-grid">
+      <div class="score" aria-hidden="true">
+        <span>4</span><i></i><span>0</span><i></i><span>4</span>
+      </div>
+      <div>
+        <p class="eyebrow">Out of rotation</p>
+        <h1>That page missed the court.</h1>
+        <p class="lede">
+          The route may have moved, or the link may be incomplete. The portfolio is still in play.
+        </p>
+        <a class="button button--primary" href={withBase('/')}
+          >Return home <Icon name="arrow" size={16} /></a
+        >
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .not-found {
+    position: relative;
+    display: grid;
+    min-height: calc(100svh - 4.75rem);
+    align-items: center;
+    overflow: hidden;
+  }
+
+  .not-found-grid {
+    display: grid;
+    grid-template-columns: minmax(18rem, 0.8fr) minmax(0, 1.2fr);
+    align-items: center;
+    gap: clamp(3rem, 8vw, 8rem);
+    padding-block: 5rem;
+  }
+
+  .score {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--paper);
+    font-family: var(--font-display);
+    font-size: clamp(6rem, 16vw, 14rem);
+    font-weight: 660;
+    letter-spacing: -0.09em;
+    line-height: 0.8;
+  }
+
+  .score i {
+    width: 0.6rem;
+    height: 0.6rem;
+    border-radius: 50%;
+    background: var(--yellow);
+  }
+
+  h1 {
+    margin: 1.5rem 0;
+    font-size: clamp(3rem, 7vw, 6.5rem);
+    font-weight: 620;
+    letter-spacing: -0.07em;
+  }
+
+  .lede {
+    margin-bottom: 2rem;
+  }
+
+  @media (max-width: 48rem) {
+    .not-found-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

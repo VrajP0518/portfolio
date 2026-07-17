@@ -1,0 +1,375 @@
+---
+import Icon from '@/components/Icon.astro';
+import { navigation } from '@/data/navigation';
+import { profile, profileLinks } from '@/data/profile';
+import { withBase } from '@/lib/paths';
+
+interface Props {
+  activePage?: 'home' | 'work' | 'about' | 'experience' | 'contact';
+}
+
+const { activePage = 'home' } = Astro.props;
+---
+
+<site-header class="site-header" data-active-page={activePage}>
+  <div class="header-shell shell">
+    <a class="brand" href={withBase('/')} aria-label={`${profile.name}, home`}>
+      <span class="brand-mark" aria-hidden="true">
+        <span>V</span><span>P</span>
+      </span>
+      <span class="brand-name">Vraj Patel</span>
+    </a>
+
+    <nav class="desktop-nav" aria-label="Primary navigation">
+      <ul>
+        {
+          navigation.map((item) => (
+            <li>
+              <a
+                href={withBase(item.href)}
+                data-section-link={item.section}
+                aria-current={
+                  activePage === item.section || (item.section === 'work' && activePage === 'work')
+                    ? 'page'
+                    : undefined
+                }
+              >
+                <span class="nav-dot" aria-hidden="true" />
+                {item.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+
+    <div class="header-actions">
+      <a class="resume-link" href={profileLinks.resume} target="_blank" rel="noreferrer">
+        Résumé <Icon name="arrow" size={14} />
+      </a>
+      <button
+        class="menu-toggle"
+        type="button"
+        aria-expanded="false"
+        aria-controls="mobile-navigation"
+        aria-label="Open navigation"
+      >
+        <span class="menu-icon menu-icon--open"><Icon name="menu" size={22} /></span>
+        <span class="menu-icon menu-icon--close"><Icon name="close" size={22} /></span>
+      </button>
+    </div>
+  </div>
+
+  <div class="mobile-panel" id="mobile-navigation" hidden>
+    <nav aria-label="Mobile navigation" class="shell">
+      <p class="meta-label">Navigate / Select a route</p>
+      <ul>
+        {
+          navigation.map((item, index) => (
+            <li>
+              <a href={withBase(item.href)}>
+                <span>{String(index + 1).padStart(2, '0')}</span>
+                {item.label}
+              </a>
+            </li>
+          ))
+        }
+        <li>
+          <a href={profileLinks.resume} target="_blank" rel="noreferrer">
+            <span>05</span>
+            Résumé
+          </a>
+        </li>
+      </ul>
+      <div class="mobile-socials">
+        <a href={profile.github} target="_blank" rel="noreferrer"
+          >GitHub <Icon name="arrow" size={14} /></a
+        >
+        <a href={profile.linkedin} target="_blank" rel="noreferrer"
+          >LinkedIn <Icon name="arrow" size={14} /></a
+        >
+      </div>
+    </nav>
+  </div>
+</site-header>
+
+<script>
+  class SiteHeader extends HTMLElement {
+    connectedCallback() {
+      const toggle = this.querySelector<HTMLButtonElement>('.menu-toggle');
+      const panel = this.querySelector<HTMLElement>('.mobile-panel');
+      if (!toggle || !panel) return;
+
+      const setOpen = (open: boolean) => {
+        toggle.setAttribute('aria-expanded', String(open));
+        toggle.setAttribute('aria-label', open ? 'Close navigation' : 'Open navigation');
+        panel.hidden = !open;
+        this.toggleAttribute('data-menu-open', open);
+        document.documentElement.classList.toggle('menu-open', open);
+      };
+
+      toggle.addEventListener('click', () =>
+        setOpen(toggle.getAttribute('aria-expanded') !== 'true'),
+      );
+      panel.addEventListener('click', (event) => {
+        if ((event.target as Element).closest('a')) setOpen(false);
+      });
+      window.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && toggle.getAttribute('aria-expanded') === 'true') {
+          setOpen(false);
+          toggle.focus();
+        }
+      });
+      window.matchMedia('(min-width: 768px)').addEventListener('change', (event) => {
+        if (event.matches) setOpen(false);
+      });
+
+      if (this.dataset.activePage === 'home') {
+        const links = [...this.querySelectorAll<HTMLElement>('[data-section-link]')];
+        const sections = [...document.querySelectorAll<HTMLElement>('[data-nav-section]')];
+        const observer = new IntersectionObserver(
+          (entries) => {
+            const visible = entries
+              .filter((entry) => entry.isIntersecting)
+              .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+            if (!visible) return;
+            const current = (visible.target as HTMLElement).dataset.navSection;
+            links.forEach((link) =>
+              link.toggleAttribute('data-active', link.dataset.sectionLink === current),
+            );
+          },
+          { rootMargin: '-20% 0px -65% 0px', threshold: [0, 0.1, 0.5] },
+        );
+        sections.forEach((section) => observer.observe(section));
+      }
+    }
+  }
+
+  if (!customElements.get('site-header')) customElements.define('site-header', SiteHeader);
+</script>
+
+<style>
+  .site-header {
+    position: sticky;
+    z-index: 100;
+    top: 0;
+    display: block;
+    border-bottom: 1px solid var(--line);
+    background: color-mix(in srgb, var(--ink) 88%, transparent);
+    backdrop-filter: blur(18px) saturate(140%);
+  }
+
+  .header-shell {
+    display: grid;
+    min-height: 4.75rem;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 1.5rem;
+  }
+
+  .brand {
+    display: inline-flex;
+    width: max-content;
+    min-height: 2.75rem;
+    align-items: center;
+    gap: 0.7rem;
+    font-size: 0.86rem;
+    font-weight: 780;
+    letter-spacing: -0.02em;
+    text-decoration: none;
+  }
+
+  .brand-mark {
+    position: relative;
+    display: grid;
+    width: 2.15rem;
+    height: 2.15rem;
+    overflow: hidden;
+    grid-template-columns: 1fr 1fr;
+    place-items: center;
+    border: 1px solid var(--line-strong);
+    border-radius: 50%;
+    color: var(--paper);
+    font-family: var(--font-display);
+    font-size: 0.68rem;
+    font-weight: 800;
+  }
+
+  .brand-mark::after {
+    position: absolute;
+    width: 1px;
+    height: 140%;
+    transform: rotate(23deg);
+    background: var(--blue);
+    content: '';
+  }
+
+  .desktop-nav ul,
+  .mobile-panel ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .desktop-nav ul {
+    display: flex;
+    gap: 0.15rem;
+  }
+
+  .desktop-nav a {
+    display: flex;
+    min-height: 2.75rem;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.6rem 0.8rem;
+    border-radius: 999px;
+    color: var(--muted-strong);
+    font-size: 0.76rem;
+    font-weight: 700;
+    text-decoration: none;
+    transition:
+      color 160ms ease,
+      background 160ms ease;
+  }
+
+  .desktop-nav a:hover,
+  .desktop-nav a[data-active],
+  .desktop-nav a[aria-current='page'] {
+    background: rgba(255, 255, 255, 0.055);
+    color: var(--paper);
+  }
+
+  .nav-dot {
+    width: 0.3rem;
+    height: 0.3rem;
+    border-radius: 50%;
+    background: var(--line-strong);
+  }
+
+  .desktop-nav a[data-active] .nav-dot,
+  .desktop-nav a[aria-current='page'] .nav-dot {
+    background: var(--yellow);
+    box-shadow: 0 0 0 0.2rem rgba(246, 211, 101, 0.12);
+  }
+
+  .header-actions {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .resume-link {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.6rem 0.8rem;
+    color: var(--paper);
+    font-size: 0.76rem;
+    font-weight: 750;
+    text-decoration: none;
+  }
+
+  .menu-toggle {
+    display: none;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    place-items: center;
+    border: 1px solid var(--line-strong);
+    border-radius: 50%;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .menu-icon--close,
+  [data-menu-open] .menu-icon--open {
+    display: none;
+  }
+
+  [data-menu-open] .menu-icon--close {
+    display: block;
+  }
+
+  .mobile-panel {
+    position: fixed;
+    z-index: -1;
+    inset: 4.75rem 0 0;
+    min-height: calc(100dvh - 4.75rem);
+    padding-block: 2.5rem;
+    background: var(--ink);
+  }
+
+  .mobile-panel[hidden] {
+    display: none;
+  }
+
+  .mobile-panel ul {
+    margin-block: 1.5rem 2rem;
+    border-top: 1px solid var(--line);
+  }
+
+  .mobile-panel li {
+    border-bottom: 1px solid var(--line);
+  }
+
+  .mobile-panel li a {
+    display: flex;
+    min-height: 4.5rem;
+    align-items: center;
+    gap: 1rem;
+    font-family: var(--font-display);
+    font-size: clamp(1.6rem, 7vw, 2.4rem);
+    font-weight: 600;
+    letter-spacing: -0.04em;
+    text-decoration: none;
+  }
+
+  .mobile-panel li span {
+    color: var(--yellow);
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+  }
+
+  .mobile-socials {
+    display: flex;
+    gap: 1.5rem;
+  }
+
+  .mobile-socials a {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  @media (max-width: 47.99rem) {
+    .header-shell {
+      grid-template-columns: 1fr auto;
+    }
+
+    .desktop-nav,
+    .resume-link {
+      display: none;
+    }
+
+    .menu-toggle {
+      display: grid;
+    }
+
+    :global(html.menu-open) {
+      overflow: hidden;
+    }
+  }
+
+  @media (max-width: 24rem) {
+    .brand-name {
+      display: none;
+    }
+  }
+</style>

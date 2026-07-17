@@ -1,0 +1,88 @@
+---
+import { withBase } from '@/lib/paths';
+
+interface Props {
+  src: string;
+  alt: string;
+  title: string;
+  description: string;
+  index: number;
+}
+
+const { src, alt, title, description, index } = Astro.props;
+---
+
+<figure class="project-screenshot">
+  <div class="screenshot-frame">
+    <img src={withBase(src)} alt={alt} width="1600" height="900" loading="lazy" decoding="async" />
+    <span>Verified repository screenshot</span>
+  </div>
+  <figcaption>
+    <span>{String(index + 1).padStart(2, '0')}</span>
+    <div><h3>{title}</h3><p>{description}</p></div>
+  </figcaption>
+</figure>
+
+<style>
+  .project-screenshot {
+    min-width: 0;
+    margin: 0;
+  }
+
+  .screenshot-frame {
+    position: relative;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background: var(--ink);
+  }
+
+  img {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    object-fit: contain;
+  }
+
+  .screenshot-frame > span {
+    position: absolute;
+    right: 0.7rem;
+    bottom: 0.7rem;
+    padding: 0.35rem 0.5rem;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 999px;
+    background: rgba(7, 17, 27, 0.88);
+    color: var(--muted-strong);
+    font-family: var(--font-mono);
+    font-size: 0.5rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  figcaption {
+    display: grid;
+    grid-template-columns: 2.25rem 1fr;
+    gap: 0.75rem;
+    padding-top: 1rem;
+  }
+
+  figcaption > span {
+    color: var(--yellow);
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+  }
+
+  h3 {
+    margin: 0 0 0.35rem;
+    font-size: 1.05rem;
+    font-weight: 650;
+    letter-spacing: -0.025em;
+  }
+
+  p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.78rem;
+    line-height: 1.55;
+  }
+</style>

@@ -1,0 +1,85 @@
+---
+import Icon from '@/components/Icon.astro';
+import { profile, profileLinks } from '@/data/profile';
+import { withBase } from '@/lib/paths';
+
+const year = new Date().getFullYear();
+---
+
+<footer class="site-footer section-line">
+  <div class="footer-shell shell">
+    <div>
+      <a class="footer-brand" href={withBase('/')}>{profile.name}</a>
+      <p>Designed and built for the long rally.</p>
+    </div>
+    <nav aria-label="Social links">
+      <a href={profile.github} target="_blank" rel="noreferrer">
+        GitHub <Icon name="arrow" size={14} />
+      </a>
+      <a href={profile.linkedin} target="_blank" rel="noreferrer">
+        LinkedIn <Icon name="arrow" size={14} />
+      </a>
+      <a href={profileLinks.email}>Email <Icon name="arrow" size={14} /></a>
+    </nav>
+    <p class="copyright">© {year} {profile.name}<br />Toronto / ET</p>
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    padding-block: 2.25rem;
+  }
+
+  .footer-shell {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr auto;
+    align-items: end;
+    gap: 2rem;
+  }
+
+  .footer-brand {
+    font-family: var(--font-display);
+    font-size: 1.35rem;
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    text-decoration: none;
+  }
+
+  p {
+    margin: 0.25rem 0 0;
+    color: var(--muted);
+    font-size: 0.72rem;
+  }
+
+  nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.25rem;
+  }
+
+  nav a {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.75rem;
+    font-weight: 720;
+    text-decoration: none;
+  }
+
+  .copyright {
+    text-align: right;
+  }
+
+  @media (max-width: 47.99rem) {
+    .footer-shell {
+      grid-template-columns: 1fr;
+      align-items: start;
+      gap: 1rem;
+    }
+
+    .copyright {
+      text-align: left;
+    }
+  }
+</style>

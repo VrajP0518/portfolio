@@ -1,0 +1,859 @@
+---
+import { withBase } from '@/lib/paths';
+
+const ballVariants = [1, 2, 3].map((index) => withBase(`/volleyballs/ball-${index}.webp`));
+---
+
+<volleyball-hero
+  class="volleyball-stage"
+  data-state="idle"
+  data-serve-type="none"
+  aria-labelledby="volleyball-label"
+>
+  <svg class="court-lines" viewBox="0 0 720 720" aria-hidden="true">
+    <path class="court-boundary" d="M68 116h584v488H68z"></path>
+    <path d="M68 360h584M360 116v488"></path>
+    <circle cx="360" cy="360" r="108"></circle>
+    <path class="trajectory" d="M360 422C420 330 510 218 632 142"></path>
+    <g class="court-net">
+      <path class="net-top" d="M102 314h516"></path>
+      <path d="M102 326h516M102 338h516M102 350h516"></path>
+      <path
+        d="M118 314v36M154 314v36M190 314v36M226 314v36M262 314v36M298 314v36M334 314v36M370 314v36M406 314v36M442 314v36M478 314v36M514 314v36M550 314v36M586 314v36M618 314v36"
+      ></path>
+    </g>
+  </svg>
+
+  <div class="serve-meter" aria-hidden="true">
+    <div class="meter-label">
+      <span data-spin-count>Spin 0.0×</span>
+      <span data-spin-power>Charging</span>
+    </div>
+    <span class="meter-track"><span class="meter-fill"></span></span>
+  </div>
+
+  <div class="ball-orbit">
+    <button
+      class="volleyball"
+      type="button"
+      aria-describedby="volleyball-label volleyball-instructions"
+      aria-keyshortcuts="ArrowLeft ArrowRight Enter Space"
+      aria-label="Interactive volleyball: tap for a float serve or circle and release for a spin serve"
+      aria-busy="false"
+      data-ball-index="0"
+    >
+      <span class="ball-flight" aria-hidden="true">
+        <span class="ball-spin">
+          <span class="ball-crop">
+            {
+              ballVariants.map((source, index) => (
+                <img
+                  class:list={['ball-image', `ball-image--${index + 1}`]}
+                  src={source}
+                  alt=""
+                  width="640"
+                  height="640"
+                  loading="eager"
+                  decoding="async"
+                  hidden={index !== 0}
+                  data-ball-variant={index}
+                />
+              ))
+            }
+          </span>
+        </span>
+      </span>
+      <span class="charge-ring" aria-hidden="true"></span>
+    </button>
+  </div>
+
+  <div class="ball-caption" id="volleyball-label">
+    <span class="caption-line" aria-hidden="true"></span>
+    <span data-caption>Tap: float · circle: spin</span>
+  </div>
+  <p class="sr-only" id="volleyball-instructions">
+    Tap or activate the ball for a float serve to Selected Work. Hold and move in consistent
+    circles, then release for a spin serve. More rotations and faster movement travel farther down
+    the page. Keyboard users can press Left or Right Arrow to add spin, then Enter to serve.
+  </p>
+  <span class="sr-only" role="status" aria-live="polite" data-serve-status></span>
+</volleyball-hero>
+
+<script>
+  import {
+    clamp,
+    getDestinationIndex,
+    getNextBallIndex,
+    getSpinReading,
+    getSpinStrength,
+    isSpinServe,
+    unwrapAngle,
+  } from '@/lib/volleyballGesture';
+
+  type HeroState = 'idle' | 'tracking' | 'serving' | 'respawning';
+
+  interface AngularSample {
+    delta: number;
+    time: number;
+  }
+
+  class VolleyballHero extends HTMLElement {
+    private ball: HTMLButtonElement | undefined;
+    private flight: HTMLElement | undefined;
+    private spinner: HTMLElement | undefined;
+    private images: HTMLImageElement[] = [];
+    private caption: HTMLElement | undefined;
+    private status: HTMLElement | undefined;
+    private spinCount: HTMLElement | undefined;
+    private spinPower: HTMLElement | undefined;
+    private state: HeroState = 'idle';
+    private activePointerId: number | undefined;
+    private startX = 0;
+    private startY = 0;
+    private previousX = 0;
+    private previousY = 0;
+    private pathLength = 0;
+    private centerX = 0;
+    private centerY = 0;
+    private minimumRadius = 18;
+    private lastAngle: number | undefined;
+    private netAngle = 0;
+    private grossAngle = 0;
+    private samples: AngularSample[] = [];
+    private angularSpeed = 0;
+    private keyboardStrength = 0;
+    private keyboardDirection = 1;
+    private activeBallIndex = 0;
+    private suppressClick = false;
+    private reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+    connectedCallback() {
+      this.ball = this.querySelector<HTMLButtonElement>('.volleyball') ?? undefined;
+      this.flight = this.querySelector<HTMLElement>('.ball-flight') ?? undefined;
+      this.spinner = this.querySelector<HTMLElement>('.ball-spin') ?? undefined;
+      this.images = [...this.querySelectorAll<HTMLImageElement>('[data-ball-variant]')];
+      this.caption = this.querySelector<HTMLElement>('[data-caption]') ?? undefined;
+      this.status = this.querySelector<HTMLElement>('[data-serve-status]') ?? undefined;
+      this.spinCount = this.querySelector<HTMLElement>('[data-spin-count]') ?? undefined;
+      this.spinPower = this.querySelector<HTMLElement>('[data-spin-power]') ?? undefined;
+      if (!this.ball || !this.flight || !this.spinner || this.images.length === 0) return;
+
+      this.ball.addEventListener('pointerdown', this.onPointerDown);
+      this.ball.addEventListener('pointermove', this.onPointerMove);
+      this.ball.addEventListener('pointerup', this.onPointerUp);
+      this.ball.addEventListener('pointercancel', this.onPointerCancel);
+      this.ball.addEventListener('lostpointercapture', this.onLostPointerCapture);
+      this.ball.addEventListener('click', this.onClick);
+      this.ball.addEventListener('keydown', this.onKeyDown);
+      this.addEventListener('pointermove', this.onStageMove);
+      this.addEventListener('pointerleave', this.resetParallax);
+      document.addEventListener('visibilitychange', this.onVisibilityChange);
+    }
+
+    disconnectedCallback() {
+      this.ball?.removeEventListener('pointerdown', this.onPointerDown);
+      this.ball?.removeEventListener('pointermove', this.onPointerMove);
+      this.ball?.removeEventListener('pointerup', this.onPointerUp);
+      this.ball?.removeEventListener('pointercancel', this.onPointerCancel);
+      this.ball?.removeEventListener('lostpointercapture', this.onLostPointerCapture);
+      this.ball?.removeEventListener('click', this.onClick);
+      this.ball?.removeEventListener('keydown', this.onKeyDown);
+      this.removeEventListener('pointermove', this.onStageMove);
+      this.removeEventListener('pointerleave', this.resetParallax);
+      document.removeEventListener('visibilitychange', this.onVisibilityChange);
+    }
+
+    private setState(state: HeroState) {
+      this.state = state;
+      this.dataset.state = state;
+      this.ball?.setAttribute('aria-busy', String(state === 'serving' || state === 'respawning'));
+    }
+
+    private onPointerDown = (event: PointerEvent) => {
+      if (!this.ball || !this.spinner || this.state !== 'idle' || event.button !== 0) return;
+
+      const bounds = this.ball.getBoundingClientRect();
+      this.activePointerId = event.pointerId;
+      this.startX = event.clientX;
+      this.startY = event.clientY;
+      this.previousX = event.clientX;
+      this.previousY = event.clientY;
+      this.pathLength = 0;
+      this.centerX = bounds.left + bounds.width / 2;
+      this.centerY = bounds.top + bounds.height / 2;
+      this.minimumRadius = Math.max(18, bounds.width * 0.12);
+      this.lastAngle = this.getPointerAngle(event);
+      this.netAngle = 0;
+      this.grossAngle = 0;
+      this.angularSpeed = 0;
+      this.samples = [];
+      this.keyboardStrength = 0;
+      this.ball.setPointerCapture(event.pointerId);
+      this.ball.dataset.dragging = 'true';
+      this.setState('tracking');
+      this.updateChargeDisplay();
+    };
+
+    private onPointerMove = (event: PointerEvent) => {
+      if (
+        !this.ball ||
+        !this.spinner ||
+        this.state !== 'tracking' ||
+        event.pointerId !== this.activePointerId
+      )
+        return;
+
+      this.pathLength += Math.hypot(event.clientX - this.previousX, event.clientY - this.previousY);
+      this.previousX = event.clientX;
+      this.previousY = event.clientY;
+
+      const radius = Math.hypot(event.clientX - this.centerX, event.clientY - this.centerY);
+      if (radius < this.minimumRadius) {
+        this.lastAngle = undefined;
+        return;
+      }
+
+      const angle = this.getPointerAngle(event);
+      if (this.lastAngle === undefined) {
+        this.lastAngle = angle;
+        return;
+      }
+
+      const delta = unwrapAngle(angle - this.lastAngle);
+      this.lastAngle = angle;
+      if (Math.abs(delta) > 1.35) return;
+
+      this.netAngle += delta;
+      this.grossAngle += Math.abs(delta);
+      this.samples.push({ delta, time: event.timeStamp });
+      this.samples = this.samples.filter((sample) => event.timeStamp - sample.time <= 300);
+
+      if (this.samples.length > 1) {
+        const windowDuration = Math.max(0.08, (event.timeStamp - this.samples[0]!.time) / 1000);
+        const recentAngle = this.samples.reduce((total, sample) => total + sample.delta, 0);
+        this.angularSpeed = Math.abs(recentAngle) / windowDuration;
+      }
+
+      if (!this.reducedMotion.matches) {
+        this.spinner.style.transform = `rotate(${(this.netAngle * 180) / Math.PI}deg)`;
+      }
+      this.updateChargeDisplay();
+    };
+
+    private onPointerUp = (event: PointerEvent) => {
+      if (!this.ball || this.state !== 'tracking' || event.pointerId !== this.activePointerId)
+        return;
+
+      const reading = getSpinReading(this.netAngle, this.grossAngle, this.angularSpeed);
+      const strength = getSpinStrength(reading);
+      const direction = Math.sign(this.netAngle) || 1;
+      const displacement = Math.hypot(event.clientX - this.startX, event.clientY - this.startY);
+      const isTap = displacement < 12 && this.pathLength < 18 && this.grossAngle < 0.2;
+
+      this.releasePointer(event.pointerId);
+      this.suppressClick = true;
+      window.setTimeout(() => (this.suppressClick = false), 0);
+
+      if (isSpinServe(reading)) {
+        void this.serve('spin', strength, direction, false);
+      } else if (isTap) {
+        void this.serve('float', 0, 1, false);
+      } else {
+        this.resetGesture('Circle around the ball, then release');
+      }
+    };
+
+    private onPointerCancel = (event: PointerEvent) => {
+      if (event.pointerId !== this.activePointerId) return;
+      this.releasePointer(event.pointerId);
+      this.resetGesture();
+    };
+
+    private onLostPointerCapture = (event: PointerEvent) => {
+      if (event.pointerId !== this.activePointerId) return;
+      this.activePointerId = undefined;
+      this.resetGesture();
+    };
+
+    private releasePointer(pointerId: number) {
+      if (this.ball?.hasPointerCapture(pointerId)) this.ball.releasePointerCapture(pointerId);
+      this.ball?.removeAttribute('data-dragging');
+      this.activePointerId = undefined;
+    }
+
+    private getPointerAngle(event: PointerEvent) {
+      return Math.atan2(event.clientY - this.centerY, event.clientX - this.centerX);
+    }
+
+    private onClick = (event: MouseEvent) => {
+      if (this.suppressClick) {
+        event.preventDefault();
+        return;
+      }
+      if (event.detail !== 0 || this.state === 'serving' || this.state === 'respawning') return;
+
+      if (this.keyboardStrength > 0) {
+        void this.serve('spin', this.keyboardStrength, this.keyboardDirection, true);
+      } else {
+        void this.serve('float', 0, 1, true);
+      }
+    };
+
+    private onKeyDown = (event: KeyboardEvent) => {
+      if (!this.spinner || this.state === 'serving' || this.state === 'respawning') return;
+
+      if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+        event.preventDefault();
+        this.keyboardDirection = event.key === 'ArrowRight' ? 1 : -1;
+        this.keyboardStrength = clamp(this.keyboardStrength + (event.repeat ? 0.08 : 0.16));
+        this.setState('tracking');
+        if (!this.reducedMotion.matches) {
+          this.spinner.style.transform = `rotate(${this.keyboardDirection * this.keyboardStrength * 720}deg)`;
+        }
+        this.updateKeyboardChargeDisplay();
+      } else if (event.key === 'Escape' && this.state === 'tracking') {
+        event.preventDefault();
+        this.resetGesture();
+      }
+    };
+
+    private updateChargeDisplay() {
+      const reading = getSpinReading(this.netAngle, this.grossAngle, this.angularSpeed);
+      const strength = getSpinStrength(reading);
+      const qualified = isSpinServe(reading);
+      const visibleCharge = qualified ? 0.22 + strength * 0.78 : clamp(reading.turns / 0.65) * 0.22;
+
+      this.style.setProperty('--charge', String(visibleCharge));
+      if (this.spinCount) this.spinCount.textContent = `Spin ${reading.turns.toFixed(1)}×`;
+      if (this.spinPower)
+        this.spinPower.textContent = qualified
+          ? `${Math.max(1, Math.round(strength * 100))}% power`
+          : 'Keep circling';
+      this.setCaption(qualified ? 'Release for spin serve' : 'Circle to build spin');
+    }
+
+    private updateKeyboardChargeDisplay() {
+      this.style.setProperty('--charge', String(this.keyboardStrength));
+      if (this.spinCount) this.spinCount.textContent = 'Keyboard spin';
+      if (this.spinPower)
+        this.spinPower.textContent = `${Math.round(this.keyboardStrength * 100)}% power`;
+      this.setCaption('Press Enter to spin serve');
+    }
+
+    private async serve(
+      type: 'float' | 'spin',
+      strength: number,
+      direction: number,
+      keyboardActivation: boolean,
+    ) {
+      if (!this.ball || !this.flight || !this.spinner) return;
+
+      const floatTarget = document.querySelector<HTMLElement>('#work');
+      const spinTargets = [...document.querySelectorAll<HTMLElement>('[data-serve-stop]')];
+      const target =
+        type === 'float'
+          ? floatTarget
+          : (spinTargets[getDestinationIndex(strength, spinTargets.length)] ?? floatTarget);
+      if (!target) return;
+
+      const destination =
+        target.dataset.serveLabel ??
+        target.querySelector<HTMLElement>('h2, h3')?.textContent?.trim() ??
+        'the next section';
+
+      this.setState('serving');
+      this.dataset.serveType = type;
+      this.setCaption(type === 'float' ? 'Float serve' : 'Spin serve');
+      if (this.status)
+        this.status.textContent = `${type === 'float' ? 'Float' : 'Spin'} serve — landing at ${destination}.`;
+
+      if (this.reducedMotion.matches) {
+        await this.swapBall();
+        this.resetVisuals();
+        this.scrollToTarget(target, keyboardActivation);
+        this.finishServe();
+        return;
+      }
+
+      const stageSize = Math.min(this.clientWidth, this.clientHeight);
+      const flightDuration = type === 'float' ? 1080 : Math.round(960 - strength * 260);
+      const curve = direction >= 0 ? 1 : -1;
+      const flightFrames: Keyframe[] =
+        type === 'float'
+          ? [
+              { transform: 'translate3d(0, 0, 0) scale(1)', opacity: 1, filter: 'blur(0)' },
+              {
+                transform: `translate3d(${-stageSize * 0.025}px, ${-stageSize * 0.07}px, 0) scale(.93)`,
+                offset: 0.18,
+              },
+              {
+                transform: `translate3d(${stageSize * 0.045}px, ${-stageSize * 0.2}px, 0) scale(.62)`,
+                offset: 0.5,
+              },
+              {
+                transform: `translate3d(${stageSize * 0.13}px, ${-stageSize * 0.34}px, 0) scale(.3)`,
+                opacity: 0.92,
+                offset: 0.76,
+              },
+              {
+                transform: `translate3d(${stageSize * 0.2}px, ${-stageSize * 0.47}px, 0) scale(.06)`,
+                opacity: 0,
+                filter: 'blur(3px)',
+              },
+            ]
+          : [
+              { transform: 'translate3d(0, 0, 0) scale(1)', opacity: 1, filter: 'blur(0)' },
+              {
+                transform: `translate3d(${-curve * stageSize * 0.04}px, ${-stageSize * 0.055}px, 0) scale(.94)`,
+                offset: 0.14,
+              },
+              {
+                transform: `translate3d(${curve * stageSize * (0.08 + strength * 0.04)}px, ${-stageSize * 0.22}px, 0) scale(.58)`,
+                offset: 0.48,
+              },
+              {
+                transform: `translate3d(${curve * stageSize * (0.19 + strength * 0.08)}px, ${-stageSize * 0.37}px, 0) scale(.25)`,
+                opacity: 0.9,
+                offset: 0.75,
+              },
+              {
+                transform: `translate3d(${curve * stageSize * (0.28 + strength * 0.1)}px, ${-stageSize * 0.51}px, 0) scale(.045)`,
+                opacity: 0,
+                filter: 'blur(3px)',
+              },
+            ];
+
+      const rotationStart = (this.netAngle * 180) / Math.PI;
+      const rotationDistance =
+        type === 'float' ? 5 : direction * (720 + Math.max(0.18, strength) * 2160);
+      const spinFrames: Keyframe[] =
+        type === 'float'
+          ? [
+              { transform: 'rotate(0deg)' },
+              { transform: 'rotate(-4deg)', offset: 0.28 },
+              { transform: 'rotate(3deg)', offset: 0.57 },
+              { transform: 'rotate(-2deg)', offset: 0.78 },
+              { transform: 'rotate(0deg)' },
+            ]
+          : [
+              { transform: `rotate(${rotationStart}deg)` },
+              { transform: `rotate(${rotationStart + rotationDistance}deg)` },
+            ];
+
+      const flightAnimation = this.flight.animate(flightFrames, {
+        duration: flightDuration,
+        easing: type === 'float' ? 'cubic-bezier(.22,.7,.18,1)' : 'cubic-bezier(.25,.68,.12,1)',
+        fill: 'forwards',
+      });
+      const spinAnimation = this.spinner.animate(spinFrames, {
+        duration: flightDuration,
+        easing: type === 'float' ? 'ease-in-out' : 'cubic-bezier(.2,.7,.25,1)',
+        fill: 'forwards',
+      });
+
+      await Promise.allSettled([flightAnimation.finished, spinAnimation.finished]);
+      await this.swapBall();
+      flightAnimation.cancel();
+      spinAnimation.cancel();
+      this.resetVisuals();
+      this.setState('respawning');
+      this.scrollToTarget(target, keyboardActivation);
+
+      const respawn = this.flight.animate(
+        [
+          { transform: 'scale(.72)', opacity: 0 },
+          { transform: 'scale(1)', opacity: 1 },
+        ],
+        { duration: 340, easing: 'cubic-bezier(.16,1,.3,1)' },
+      );
+      await respawn.finished.catch(() => undefined);
+      this.finishServe();
+    }
+
+    private async swapBall() {
+      if (!this.ball || this.images.length === 0) return;
+
+      const nextIndex = getNextBallIndex(this.activeBallIndex, this.images.length);
+      const nextImage = this.images[nextIndex];
+      if (!nextImage) return;
+      await nextImage.decode().catch(() => undefined);
+      this.images.forEach((image, index) => (image.hidden = index !== nextIndex));
+      this.activeBallIndex = nextIndex;
+      this.ball.dataset.ballIndex = String(nextIndex);
+    }
+
+    private scrollToTarget(target: HTMLElement, focusTarget: boolean) {
+      if (focusTarget) {
+        const heading = target.querySelector<HTMLElement>('h2, h3') ?? target;
+        heading.setAttribute('tabindex', '-1');
+        heading.focus({ preventScroll: true });
+        heading.addEventListener('blur', () => heading.removeAttribute('tabindex'), { once: true });
+      }
+      target.scrollIntoView({
+        behavior: this.reducedMotion.matches ? 'auto' : 'smooth',
+        block: 'start',
+      });
+    }
+
+    private finishServe() {
+      this.keyboardStrength = 0;
+      this.netAngle = 0;
+      this.grossAngle = 0;
+      this.angularSpeed = 0;
+      this.samples = [];
+      this.style.setProperty('--charge', '0');
+      this.dataset.serveType = 'none';
+      this.setCaption('Tap: float · circle: spin');
+      this.setState('idle');
+    }
+
+    private resetGesture(message = 'Tap: float · circle: spin') {
+      this.keyboardStrength = 0;
+      this.netAngle = 0;
+      this.grossAngle = 0;
+      this.angularSpeed = 0;
+      this.samples = [];
+      this.style.setProperty('--charge', '0');
+      this.resetVisuals();
+      this.setCaption(message);
+      this.setState('idle');
+    }
+
+    private resetVisuals() {
+      if (this.flight) {
+        this.flight.style.removeProperty('transform');
+        this.flight.style.removeProperty('opacity');
+        this.flight.style.removeProperty('filter');
+      }
+      this.spinner?.style.removeProperty('transform');
+    }
+
+    private setCaption(message: string) {
+      if (this.caption) this.caption.textContent = message;
+    }
+
+    private onStageMove = (event: PointerEvent) => {
+      if (
+        !this.ball ||
+        this.state !== 'idle' ||
+        event.pointerType === 'touch' ||
+        this.reducedMotion.matches
+      )
+        return;
+      const bounds = this.getBoundingClientRect();
+      const x = (event.clientX - bounds.left) / bounds.width - 0.5;
+      const y = (event.clientY - bounds.top) / bounds.height - 0.5;
+      this.ball.style.setProperty('--look-x', `${x * 8}px`);
+      this.ball.style.setProperty('--look-y', `${y * 8}px`);
+      this.ball.style.setProperty('--look-r', `${x * 5}deg`);
+    };
+
+    private resetParallax = () => {
+      if (!this.ball || this.state !== 'idle') return;
+      this.ball.style.removeProperty('--look-x');
+      this.ball.style.removeProperty('--look-y');
+      this.ball.style.removeProperty('--look-r');
+    };
+
+    private onVisibilityChange = () => {
+      const method = document.hidden ? 'pause' : 'play';
+      this.ball?.getAnimations({ subtree: true }).forEach((animation) => animation[method]());
+    };
+  }
+
+  if (!customElements.get('volleyball-hero'))
+    customElements.define('volleyball-hero', VolleyballHero);
+</script>
+
+<style>
+  .volleyball-stage {
+    --charge: 0;
+    position: relative;
+    display: grid;
+    width: min(100%, 42rem);
+    aspect-ratio: 1;
+    place-items: center;
+    isolation: isolate;
+  }
+
+  .court-lines {
+    position: absolute;
+    z-index: -2;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    fill: none;
+    stroke: var(--line);
+    stroke-width: 1.2;
+  }
+
+  .court-net {
+    stroke: rgba(214, 225, 236, 0.22);
+    stroke-width: 0.9;
+  }
+
+  .court-net .net-top {
+    stroke: var(--blue-soft);
+    stroke-opacity: 0.48;
+    stroke-width: 3;
+  }
+
+  .court-lines .trajectory {
+    stroke: var(--yellow);
+    stroke-dasharray: 2 13;
+    stroke-linecap: round;
+    stroke-opacity: 0.58;
+    stroke-width: 2.4;
+  }
+
+  .volleyball-stage[data-serve-type='spin'] .trajectory,
+  .volleyball-stage[data-serve-type='float'] .trajectory {
+    animation: serve-path 760ms ease-out both;
+  }
+
+  .ball-orbit {
+    display: grid;
+    width: clamp(12rem, 30vw, 24rem);
+    aspect-ratio: 1;
+    place-items: center;
+    animation: idle-float 5.8s ease-in-out infinite;
+  }
+
+  .volleyball-stage[data-state='tracking'] .ball-orbit,
+  .volleyball-stage[data-state='serving'] .ball-orbit,
+  .volleyball-stage[data-state='respawning'] .ball-orbit {
+    animation-play-state: paused;
+  }
+
+  .volleyball {
+    position: relative;
+    width: 100%;
+    padding: 0;
+    transform: translate3d(var(--look-x, 0), var(--look-y, 0), 0) rotate(var(--look-r, 0deg));
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    cursor: grab;
+    touch-action: none;
+    transition:
+      transform 220ms var(--ease-out),
+      filter 180ms ease;
+  }
+
+  .volleyball:hover {
+    filter: brightness(1.04);
+  }
+
+  .volleyball:focus-visible {
+    outline: 2px solid var(--yellow);
+    outline-offset: 0.75rem;
+  }
+
+  .volleyball[data-dragging] {
+    cursor: grabbing;
+    transition: none;
+  }
+
+  .volleyball[aria-busy='true'] {
+    cursor: wait;
+  }
+
+  .ball-flight,
+  .ball-spin,
+  .ball-crop {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+  }
+
+  .ball-flight {
+    will-change: transform, opacity;
+  }
+
+  .ball-spin {
+    position: relative;
+    filter: drop-shadow(0 1.25rem 1.15rem rgba(0, 0, 0, 0.34));
+    will-change: transform;
+  }
+
+  .ball-crop {
+    overflow: hidden;
+    background: #e2b818;
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, 0.26),
+      inset -1.2rem -1.2rem 2.4rem rgba(0, 0, 0, 0.16);
+  }
+
+  .ball-crop::after {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: radial-gradient(circle at 32% 20%, rgba(255, 255, 255, 0.23), transparent 34%);
+    content: '';
+    pointer-events: none;
+  }
+
+  .ball-image {
+    width: 100%;
+    height: 100%;
+    transform: translateY(3%) scale(1.28);
+    object-fit: cover;
+    user-select: none;
+    -webkit-user-drag: none;
+  }
+
+  .ball-image[hidden] {
+    display: none;
+  }
+
+  .charge-ring {
+    position: absolute;
+    inset: -0.75rem;
+    border-radius: 50%;
+    background: conic-gradient(
+      from -90deg,
+      var(--yellow) calc(var(--charge) * 1turn),
+      rgba(255, 255, 255, 0.1) 0
+    );
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 160ms ease;
+    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 0);
+    mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 0);
+  }
+
+  .volleyball-stage[data-state='tracking'] .charge-ring {
+    opacity: 1;
+  }
+
+  .serve-meter {
+    position: absolute;
+    top: 8%;
+    left: 4%;
+    width: min(11rem, 34%);
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(0.35rem);
+    transition:
+      opacity 160ms ease,
+      transform 220ms var(--ease-out);
+  }
+
+  .volleyball-stage[data-state='tracking'] .serve-meter {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .meter-label {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.6rem;
+    margin-bottom: 0.55rem;
+    color: var(--muted-strong);
+    font-family: var(--font-mono);
+    font-size: 0.55rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .meter-track {
+    display: block;
+    width: 100%;
+    height: 2px;
+    overflow: hidden;
+    background: var(--line-strong);
+  }
+
+  .meter-fill {
+    display: block;
+    width: calc(var(--charge) * 100%);
+    height: 100%;
+    background: var(--yellow);
+    transition: width 80ms linear;
+  }
+
+  .ball-caption {
+    position: absolute;
+    right: 6%;
+    bottom: 7%;
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 0.63rem;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+  }
+
+  .caption-line {
+    width: 2rem;
+    height: 1px;
+    background: var(--line-strong);
+  }
+
+  @keyframes idle-float {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-6px);
+    }
+  }
+
+  @keyframes serve-path {
+    from {
+      stroke-dashoffset: 90;
+      stroke-opacity: 0.25;
+    }
+    45% {
+      stroke-opacity: 1;
+    }
+    to {
+      stroke-dashoffset: 0;
+      stroke-opacity: 0.58;
+    }
+  }
+
+  @media (max-width: 47.99rem) {
+    .volleyball-stage {
+      width: min(100%, 29rem);
+      margin-inline: auto;
+    }
+
+    .ball-orbit {
+      width: clamp(11rem, 53vw, 15rem);
+    }
+
+    .serve-meter {
+      top: 5%;
+      left: 2%;
+      width: 9rem;
+    }
+
+    .ball-caption {
+      right: 4%;
+      bottom: 4%;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ball-orbit,
+    .volleyball-stage[data-serve-type='spin'] .trajectory,
+    .volleyball-stage[data-serve-type='float'] .trajectory {
+      animation: none;
+    }
+
+    .volleyball {
+      cursor: pointer;
+    }
+
+    .charge-ring,
+    .serve-meter,
+    .meter-fill {
+      transition: none;
+    }
+  }
+</style>
