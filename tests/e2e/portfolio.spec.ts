@@ -70,6 +70,7 @@ test('reduced-motion mode exposes content without animation', async ({ page }) =
   await ball.click();
   await expect(page.locator('#work')).toBeInViewport();
   await expect(ball).not.toHaveAttribute('data-ball-index', firstVariant!);
+  await expect(page.locator('[data-rally-label]')).toContainText('Rally received');
 });
 
 test('a circular gesture launches a spin serve deeper into the page', async ({ page }) => {

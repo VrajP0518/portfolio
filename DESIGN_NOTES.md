@@ -39,6 +39,7 @@ The hero uses three supplied volleyball images as optimized WebP variants. Their
 - Holding and moving in consistent circles rotates the ball under the pointer. Rotation count, angular speed, and directional consistency combine into serve strength.
 - Releasing a valid spin launches the ball over the illustrated net. Stronger serves land progressively farther down the page at meaningful content boundaries.
 - A new, non-repeating ball variant appears after every serve.
+- The destination observes the landing as a receive; the hero keeps a small rally status so returning to the ball reads “Rally received · serve again.”
 - Left or Right Arrow builds keyboard spin; Enter serves. Enter or Space without charge performs a float serve.
 - The normal Selected Work button is always present; the ball is never required navigation.
 - Pointer parallax is event-driven rather than a continuous JavaScript loop.

@@ -71,6 +71,10 @@ const ballVariants = [1, 2, 3].map((index) => withBase(`/volleyballs/ball-${inde
     <span class="caption-line" aria-hidden="true"></span>
     <span data-caption>Tap: float · circle: spin</span>
   </div>
+  <div class="rally-badge" aria-hidden="true">
+    <span class="rally-dot"></span>
+    <span data-rally-label>Ready to serve</span>
+  </div>
   <p class="sr-only" id="volleyball-instructions">
     Tap or activate the ball for a float serve to Selected Work. Hold and move in consistent
     circles, then release for a spin serve. More rotations and faster movement travel farther down
@@ -106,6 +110,13 @@ const ballVariants = [1, 2, 3].map((index) => withBase(`/volleyballs/ball-${inde
     private status: HTMLElement | undefined;
     private spinCount: HTMLElement | undefined;
     private spinPower: HTMLElement | undefined;
+    private rallyLabel: HTMLElement | undefined;
+    private destinationObserver: IntersectionObserver | undefined;
+    private heroObserver: IntersectionObserver | undefined;
+    private pendingDestination: HTMLElement | undefined;
+    private pendingDestinationLabel = '';
+    private pendingServeType: 'float' | 'spin' = 'float';
+    private rallyReceived = false;
     private state: HeroState = 'idle';
     private activePointerId: number | undefined;
     private startX = 0;
@@ -136,7 +147,25 @@ const ballVariants = [1, 2, 3].map((index) => withBase(`/volleyballs/ball-${inde
       this.status = this.querySelector<HTMLElement>('[data-serve-status]') ?? undefined;
       this.spinCount = this.querySelector<HTMLElement>('[data-spin-count]') ?? undefined;
       this.spinPower = this.querySelector<HTMLElement>('[data-spin-power]') ?? undefined;
+      this.rallyLabel = this.querySelector<HTMLElement>('[data-rally-label]') ?? undefined;
       if (!this.ball || !this.flight || !this.spinner || this.images.length === 0) return;
+
+      this.destinationObserver = new IntersectionObserver(
+        (entries) => {
+          if (!this.pendingDestination || !entries.some((entry) => entry.isIntersecting)) return;
+          this.markRallyReceived();
+          this.destinationObserver?.disconnect();
+        },
+        { threshold: 0.24 },
+      );
+      this.heroObserver = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((entry) => entry.isIntersecting) && this.rallyReceived)
+            this.setRallyLabel('Rally received · serve again');
+        },
+        { threshold: 0.35 },
+      );
+      this.heroObserver.observe(this);
 
       this.ball.addEventListener('pointerdown', this.onPointerDown);
       this.ball.addEventListener('pointermove', this.onPointerMove);
@@ -161,6 +190,8 @@ const ballVariants = [1, 2, 3].map((index) => withBase(`/volleyballs/ball-${inde
       this.removeEventListener('pointermove', this.onStageMove);
       this.removeEventListener('pointerleave', this.resetParallax);
       document.removeEventListener('visibilitychange', this.onVisibilityChange);
+      this.destinationObserver?.disconnect();
+      this.heroObserver?.disconnect();
     }
 
     private setState(state: HeroState) {
@@ -361,6 +392,13 @@ const ballVariants = [1, 2, 3].map((index) => withBase(`/volleyballs/ball-${inde
         target.querySelector<HTMLElement>('h2, h3')?.textContent?.trim() ??
         'the next section';
 
+      this.pendingDestination = target;
+      this.pendingDestinationLabel = destination;
+      this.pendingServeType = type;
+      this.rallyReceived = false;
+      this.setRallyLabel(`Serve in flight · ${destination}`);
+      this.destinationObserver?.disconnect();
+      this.destinationObserver?.observe(target);
       this.setState('serving');
       this.dataset.serveType = type;
       this.setCaption(type === 'float' ? 'Float serve' : 'Spin serve');
@@ -371,6 +409,7 @@ const ballVariants = [1, 2, 3].map((index) => withBase(`/volleyballs/ball-${inde
         await this.swapBall();
         this.resetVisuals();
         this.scrollToTarget(target, keyboardActivation);
+        this.markRallyReceived();
         this.finishServe();
         return;
       }
@@ -530,6 +569,18 @@ const ballVariants = [1, 2, 3].map((index) => withBase(`/volleyballs/ball-${inde
 
     private setCaption(message: string) {
       if (this.caption) this.caption.textContent = message;
+    }
+
+    private setRallyLabel(message: string) {
+      if (this.rallyLabel) this.rallyLabel.textContent = message;
+      this.dataset.rallyState = this.rallyReceived ? 'received' : 'in-flight';
+    }
+
+    private markRallyReceived() {
+      this.rallyReceived = true;
+      this.setRallyLabel(`Rally received · ${this.pendingDestinationLabel}`);
+      if (this.status)
+        this.status.textContent = `Rally received at ${this.pendingDestinationLabel}. ${this.pendingServeType === 'spin' ? 'Spin' : 'Float'} serve complete — serve again when you are ready.`;
     }
 
     private onStageMove = (event: PointerEvent) => {
@@ -787,6 +838,33 @@ const ballVariants = [1, 2, 3].map((index) => withBase(`/volleyballs/ball-${inde
     text-transform: uppercase;
   }
 
+  .rally-badge {
+    position: absolute;
+    bottom: 7%;
+    left: 6%;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 0.56rem;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+  }
+
+  .rally-dot {
+    width: 0.4rem;
+    height: 0.4rem;
+    border: 1px solid var(--yellow);
+    border-radius: 50%;
+    box-shadow: 0 0 0 0 rgba(243, 200, 74, 0.45);
+  }
+
+  .volleyball-stage[data-rally-state='received'] .rally-dot {
+    background: var(--yellow);
+    animation: rally-pulse 1.8s ease-out infinite;
+  }
+
   .caption-line {
     width: 2rem;
     height: 1px;
@@ -837,6 +915,12 @@ const ballVariants = [1, 2, 3].map((index) => withBase(`/volleyballs/ball-${inde
       right: 4%;
       bottom: 4%;
     }
+
+    .rally-badge {
+      bottom: 4%;
+      left: 4%;
+      max-width: 42%;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -854,6 +938,17 @@ const ballVariants = [1, 2, 3].map((index) => withBase(`/volleyballs/ball-${inde
     .serve-meter,
     .meter-fill {
       transition: none;
+    }
+
+    .volleyball-stage[data-rally-state='received'] .rally-dot {
+      animation: none;
+    }
+  }
+
+  @keyframes rally-pulse {
+    70%,
+    100% {
+      box-shadow: 0 0 0 0.45rem rgba(243, 200, 74, 0);
     }
   }
 </style>
