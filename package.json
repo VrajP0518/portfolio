@@ -29,12 +29,13 @@
     "@fontsource-variable/manrope": "^5.2.8",
     "@fontsource-variable/space-grotesk": "^5.2.10",
     "astro": "^7.1.1",
+    "phaser": "4.2.1",
     "yaml": "^2.9.0"
   },
   "devDependencies": {
+    "@astrojs/check": "^0.9.9",
     "@emnapi/core": "1.11.2",
     "@emnapi/runtime": "1.11.2",
-    "@astrojs/check": "^0.9.9",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.61.1",
     "cross-env": "^10.1.0",

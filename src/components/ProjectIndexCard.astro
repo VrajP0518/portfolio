@@ -19,7 +19,13 @@ const { data } = project;
     class="index-visual"
     aria-label={`Open ${data.title} case study`}
   >
-    <ProjectArtwork kind={data.cover} title={data.title} accent={data.accent} compact />
+    <ProjectArtwork
+      kind={data.cover}
+      title={data.title}
+      accent={data.accent}
+      image={data.coverImage}
+      compact
+    />
   </a>
   <div class="index-copy">
     <div class="index-meta">

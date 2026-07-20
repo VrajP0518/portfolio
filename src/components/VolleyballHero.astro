@@ -1,13 +1,23 @@
 ---
 import { withBase } from '@/lib/paths';
 
-const ballVariants = [1, 2, 3].map((index) => withBase(`/volleyballs/ball-${index}.webp`));
+const ballVariants = [1, 2, 3].map((index) =>
+  withBase(`/images/volleyballs/ball-${index}-transparent.webp`),
+);
+
+interface Props {
+  interactive?: boolean;
+}
+
+const { interactive = false } = Astro.props;
 ---
 
 <volleyball-hero
-  class="volleyball-stage"
+  class:list={['volleyball-stage', { 'volleyball-stage--static': !interactive }]}
+  data-interactive={interactive}
   data-state="idle"
   data-serve-type="none"
+  data-rally-phase="ready"
   aria-labelledby="volleyball-label"
 >
   <svg class="court-lines" viewBox="0 0 720 720" aria-hidden="true">
@@ -36,6 +46,7 @@ const ballVariants = [1, 2, 3].map((index) => withBase(`/volleyballs/ball-${inde
     <button
       class="volleyball"
       type="button"
+      disabled={!interactive}
       aria-describedby="volleyball-label volleyball-instructions"
       aria-keyshortcuts="ArrowLeft ArrowRight Enter Space"
       aria-label="Interactive volleyball: tap for a float serve or circle and release for a spin serve"
@@ -75,10 +86,46 @@ const ballVariants = [1, 2, 3].map((index) => withBase(`/volleyballs/ball-${inde
     <span class="rally-dot"></span>
     <span data-rally-label>Ready to serve</span>
   </div>
+  <label class="rally-mode-toggle">
+    <input type="checkbox" data-rally-mode-toggle checked />
+    <span>Rally Mode</span>
+  </label>
+  <div class="rally-controls" data-rally-controls hidden>
+    <div class="rally-controls__header">
+      <div>
+        <span class="rally-controls__eyebrow">Next touch</span>
+        <span class="rally-controls__prompt" data-rally-prompt>Receive the serve</span>
+      </div>
+      <div class="rally-scoreboard" data-scoreboard aria-label="Rally scoreboard">
+        <span data-score-rally>Rally 0</span>
+        <span data-score-projects>Projects 0</span>
+        <span data-score-serves>Serves 0</span>
+        <span data-score-ball>Classic Mikasa</span>
+      </div>
+    </div>
+    <div class="rally-project-selector" data-project-selector hidden>
+      <span class="rally-controls__eyebrow">Choose an attack target</span>
+      <div
+        class="rally-project-options"
+        data-project-options
+        role="listbox"
+        aria-label="Featured project target"
+      >
+      </div>
+      <span class="sr-only" data-project-status aria-live="polite"></span>
+    </div>
+    <button class="button rally-controls__action" type="button" data-rally-action> Receive </button>
+    <a class="button rally-controls__project-link" data-rally-project-link hidden>View project</a>
+  </div>
+  <div class="rally-effects" data-rally-effects aria-hidden="true">
+    <span class="rally-impact" data-rally-impact></span>
+    <span class="rally-trail" data-rally-trail></span>
+  </div>
   <p class="sr-only" id="volleyball-instructions">
     Tap or activate the ball for a float serve to Selected Work. Hold and move in consistent
     circles, then release for a spin serve. More rotations and faster movement travel farther down
-    the page. Keyboard users can press Left or Right Arrow to add spin, then Enter to serve.
+    the page. After the serve lands, use the rally action to receive, set, and attack. Keyboard
+    users can press Left or Right Arrow to add spin, then Enter to serve.
   </p>
   <span class="sr-only" role="status" aria-live="polite" data-serve-status></span>
 </volleyball-hero>
@@ -93,6 +140,16 @@ const ballVariants = [1, 2, 3].map((index) => withBase(`/volleyballs/ball-${inde
     isSpinServe,
     unwrapAngle,
   } from '@/lib/volleyballGesture';
+  import {
+    BALL_NAMES,
+    createRallySession,
+    getBallProfile,
+    getPointLabel,
+    readRallySession,
+    writeRallySession,
+    type RallyPhase,
+    type RallySession,
+  } from '@/lib/volleyballRally';
 
   type HeroState = 'idle' | 'tracking' | 'serving' | 'respawning';
 
@@ -111,12 +168,31 @@ const ballVariants = [1, 2, 3].map((index) => withBase(`/volleyballs/ball-${inde
     private spinCount: HTMLElement | undefined;
     private spinPower: HTMLElement | undefined;
     private rallyLabel: HTMLElement | undefined;
+    private rallyControls: HTMLElement | undefined;
+    private rallyPrompt: HTMLElement | undefined;
+    private rallyAction: HTMLButtonElement | undefined;
+    private rallyProjectLink: HTMLAnchorElement | undefined;
+    private rallyModeToggle: HTMLInputElement | undefined;
+    private projectSelector: HTMLElement | undefined;
+    private projectOptions: HTMLElement | undefined;
+    private projectStatus: HTMLElement | undefined;
+    private scoreRally: HTMLElement | undefined;
+    private scoreProjects: HTMLElement | undefined;
+    private scoreServes: HTMLElement | undefined;
+    private scoreBall: HTMLElement | undefined;
+    private featuredProjects: HTMLElement[] = [];
+    private selectedProjectIndex = 0;
+    private session: RallySession = createRallySession();
+    private rallyBallAnimation: Animation | undefined;
+    private rallyEffects: HTMLElement | undefined;
+    private contactObserver: IntersectionObserver | undefined;
     private destinationObserver: IntersectionObserver | undefined;
     private heroObserver: IntersectionObserver | undefined;
     private pendingDestination: HTMLElement | undefined;
     private pendingDestinationLabel = '';
     private pendingServeType: 'float' | 'spin' = 'float';
     private rallyReceived = false;
+    private rallyPhase: RallyPhase = 'ready';
     private state: HeroState = 'idle';
     private activePointerId: number | undefined;
     private startX = 0;
@@ -135,10 +211,12 @@ const ballVariants = [1, 2, 3].map((index) => withBase(`/volleyballs/ball-${inde
     private keyboardStrength = 0;
     private keyboardDirection = 1;
     private activeBallIndex = 0;
+    private rallyMode = true;
     private suppressClick = false;
     private reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
     connectedCallback() {
+      if (this.dataset.interactive !== 'true') return;
       this.ball = this.querySelector<HTMLButtonElement>('.volleyball') ?? undefined;
       this.flight = this.querySelector<HTMLElement>('.ball-flight') ?? undefined;
       this.spinner = this.querySelector<HTMLElement>('.ball-spin') ?? undefined;
@@ -148,7 +226,35 @@ const ballVariants = [1, 2, 3].map((index) => withBase(`/volleyballs/ball-${inde
       this.spinCount = this.querySelector<HTMLElement>('[data-spin-count]') ?? undefined;
       this.spinPower = this.querySelector<HTMLElement>('[data-spin-power]') ?? undefined;
       this.rallyLabel = this.querySelector<HTMLElement>('[data-rally-label]') ?? undefined;
+      this.rallyControls = this.querySelector<HTMLElement>('[data-rally-controls]') ?? undefined;
+      this.rallyPrompt = this.querySelector<HTMLElement>('[data-rally-prompt]') ?? undefined;
+      this.rallyAction = this.querySelector<HTMLButtonElement>('[data-rally-action]') ?? undefined;
+      this.rallyProjectLink =
+        this.querySelector<HTMLAnchorElement>('[data-rally-project-link]') ?? undefined;
+      this.rallyModeToggle =
+        this.querySelector<HTMLInputElement>('[data-rally-mode-toggle]') ?? undefined;
+      this.projectSelector =
+        this.querySelector<HTMLElement>('[data-project-selector]') ?? undefined;
+      this.projectOptions = this.querySelector<HTMLElement>('[data-project-options]') ?? undefined;
+      this.projectStatus = this.querySelector<HTMLElement>('[data-project-status]') ?? undefined;
+      this.scoreRally = this.querySelector<HTMLElement>('[data-score-rally]') ?? undefined;
+      this.scoreProjects = this.querySelector<HTMLElement>('[data-score-projects]') ?? undefined;
+      this.scoreServes = this.querySelector<HTMLElement>('[data-score-serves]') ?? undefined;
+      this.scoreBall = this.querySelector<HTMLElement>('[data-score-ball]') ?? undefined;
+      this.rallyEffects = this.querySelector<HTMLElement>('[data-rally-effects]') ?? undefined;
       if (!this.ball || !this.flight || !this.spinner || this.images.length === 0) return;
+
+      this.featuredProjects = [
+        ...document.querySelectorAll<HTMLElement>('#work [data-project-card]'),
+      ];
+      this.session = readRallySession(this.getSessionStorage());
+      this.rallyMode = this.session.rallyMode;
+      this.activeBallIndex = this.session.ballIndex % this.images.length;
+      if (this.rallyModeToggle) this.rallyModeToggle.checked = this.rallyMode;
+      this.showBallVariant(this.activeBallIndex);
+      this.updateScoreboard();
+      this.setRallyPhase('ready');
+      this.restoreRallyIfNeeded();
 
       this.destinationObserver = new IntersectionObserver(
         (entries) => {
@@ -160,12 +266,22 @@ const ballVariants = [1, 2, 3].map((index) => withBase(`/volleyballs/ball-${inde
       );
       this.heroObserver = new IntersectionObserver(
         (entries) => {
-          if (entries.some((entry) => entry.isIntersecting) && this.rallyReceived)
+          if (
+            entries.some((entry) => entry.isIntersecting) &&
+            this.rallyReceived &&
+            this.rallyPhase === 'receive'
+          )
             this.setRallyLabel('Rally received · serve again');
         },
         { threshold: 0.35 },
       );
       this.heroObserver.observe(this);
+      this.contactObserver = new IntersectionObserver(
+        (entries) => this.toggleContactSafeDock(entries.some((entry) => entry.isIntersecting)),
+        { threshold: 0.16 },
+      );
+      const contact = document.querySelector<HTMLElement>('#contact');
+      if (contact) this.contactObserver.observe(contact);
 
       this.ball.addEventListener('pointerdown', this.onPointerDown);
       this.ball.addEventListener('pointermove', this.onPointerMove);
@@ -174,6 +290,10 @@ const ballVariants = [1, 2, 3].map((index) => withBase(`/volleyballs/ball-${inde
       this.ball.addEventListener('lostpointercapture', this.onLostPointerCapture);
       this.ball.addEventListener('click', this.onClick);
       this.ball.addEventListener('keydown', this.onKeyDown);
+      this.rallyAction?.addEventListener('click', this.onRallyAction);
+      this.rallyModeToggle?.addEventListener('change', this.onRallyModeChange);
+      this.projectOptions?.addEventListener('click', this.onProjectOptionClick);
+      this.projectOptions?.addEventListener('keydown', this.onProjectOptionKeyDown);
       this.addEventListener('pointermove', this.onStageMove);
       this.addEventListener('pointerleave', this.resetParallax);
       document.addEventListener('visibilitychange', this.onVisibilityChange);
@@ -187,11 +307,17 @@ const ballVariants = [1, 2, 3].map((index) => withBase(`/volleyballs/ball-${inde
       this.ball?.removeEventListener('lostpointercapture', this.onLostPointerCapture);
       this.ball?.removeEventListener('click', this.onClick);
       this.ball?.removeEventListener('keydown', this.onKeyDown);
+      this.rallyAction?.removeEventListener('click', this.onRallyAction);
+      this.rallyModeToggle?.removeEventListener('change', this.onRallyModeChange);
+      this.projectOptions?.removeEventListener('click', this.onProjectOptionClick);
+      this.projectOptions?.removeEventListener('keydown', this.onProjectOptionKeyDown);
       this.removeEventListener('pointermove', this.onStageMove);
       this.removeEventListener('pointerleave', this.resetParallax);
       document.removeEventListener('visibilitychange', this.onVisibilityChange);
       this.destinationObserver?.disconnect();
       this.heroObserver?.disconnect();
+      this.contactObserver?.disconnect();
+      this.rallyBallAnimation?.cancel();
     }
 
     private setState(state: HeroState) {
@@ -199,6 +325,182 @@ const ballVariants = [1, 2, 3].map((index) => withBase(`/volleyballs/ball-${inde
       this.dataset.state = state;
       this.ball?.setAttribute('aria-busy', String(state === 'serving' || state === 'respawning'));
     }
+
+    private getSessionStorage() {
+      try {
+        return window.sessionStorage;
+      } catch {
+        return undefined;
+      }
+    }
+
+    private persistSession() {
+      writeRallySession(this.getSessionStorage(), this.session);
+    }
+
+    private updateScoreboard() {
+      if (this.scoreRally) this.scoreRally.textContent = `Rally ${this.session.rallyNumber}`;
+      if (this.scoreProjects)
+        this.scoreProjects.textContent = `Projects ${this.session.projectsOpened}`;
+      if (this.scoreServes)
+        this.scoreServes.textContent = `Serves ${this.session.successfulServes}`;
+      if (this.scoreBall)
+        this.scoreBall.textContent = BALL_NAMES[this.activeBallIndex] ?? BALL_NAMES[0];
+    }
+
+    private updateBallIdentity() {
+      if (!this.ball) return;
+      const phaseLabel =
+        this.rallyPhase === 'complete'
+          ? 'point won'
+          : this.rallyPhase === 'ready'
+            ? 'ready to serve'
+            : `${this.rallyPhase} touch`;
+      this.ball.setAttribute(
+        'aria-label',
+        `Interactive volleyball, ${BALL_NAMES[this.activeBallIndex] ?? BALL_NAMES[0]}, ${phaseLabel}. Tap for a float serve or circle and release for a spin serve.`,
+      );
+    }
+
+    private showBallVariant(index: number) {
+      if (!this.ball || this.images.length === 0) return;
+      const nextIndex = ((index % this.images.length) + this.images.length) % this.images.length;
+      this.images.forEach((image, imageIndex) => (image.hidden = imageIndex !== nextIndex));
+      this.activeBallIndex = nextIndex;
+      this.ball.dataset.ballIndex = String(nextIndex);
+      this.session.ballIndex = nextIndex;
+      this.updateScoreboard();
+      this.updateBallIdentity();
+    }
+
+    private restoreRallyIfNeeded() {
+      if (!this.session.returnToRally || this.session.phase !== 'complete') return;
+      this.rallyReceived = true;
+      this.rallyPhase = 'complete';
+      const selectedIndex = this.featuredProjects.findIndex(
+        (card) => card.dataset.projectId === this.session.selectedProjectId,
+      );
+      if (selectedIndex >= 0) this.selectProject(selectedIndex);
+      this.setRallyPhase('complete');
+      this.setRallyLabel(`Point won · ${this.session.pointLabel || 'POINT'}`);
+      this.setCaption('Point won');
+      if (this.status)
+        this.status.textContent = 'Point restored. Continue the rally or serve again when ready.';
+      this.session.returnToRally = false;
+      this.persistSession();
+    }
+
+    private onRallyModeChange = () => {
+      this.rallyMode = this.rallyModeToggle?.checked ?? true;
+      this.session.rallyMode = this.rallyMode;
+      this.persistSession();
+      this.dataset.rallyMode = this.rallyMode ? 'on' : 'off';
+      if (!this.rallyMode) {
+        this.releaseRallyBall();
+        this.featuredProjects.forEach((card) => {
+          card.classList.remove('rally-project-target', 'rally-project-hit');
+          delete card.dataset.rallyTarget;
+        });
+      }
+      this.setRallyPhase(this.rallyPhase);
+      if (this.status)
+        this.status.textContent = this.rallyMode
+          ? 'Rally Mode on. Serve to begin the guided journey.'
+          : 'Rally Mode off. Normal navigation remains available.';
+    };
+
+    private toggleContactSafeDock(avoidContact: boolean) {
+      this.dataset.avoidContact = avoidContact ? 'true' : 'false';
+    }
+
+    private buildProjectOptions() {
+      if (!this.projectOptions) return;
+      this.projectOptions.replaceChildren();
+      this.featuredProjects.forEach((card, index) => {
+        const option = document.createElement('button');
+        option.type = 'button';
+        option.className = 'rally-project-option';
+        option.dataset.projectIndex = String(index);
+        option.setAttribute('role', 'option');
+        option.textContent = card.dataset.projectTitle ?? `Project ${index + 1}`;
+        this.projectOptions?.append(option);
+      });
+    }
+
+    private selectProject(index: number, focus = false) {
+      if (this.featuredProjects.length === 0) return;
+      this.selectedProjectIndex =
+        (index + this.featuredProjects.length) % this.featuredProjects.length;
+      const selected = this.featuredProjects[this.selectedProjectIndex];
+      if (!selected) return;
+      this.featuredProjects.forEach((card, cardIndex) => {
+        const active = cardIndex === this.selectedProjectIndex;
+        card.classList.toggle('rally-project-target', active);
+        card.dataset.rallyTarget = active ? 'true' : 'false';
+      });
+      this.projectOptions
+        ?.querySelectorAll<HTMLButtonElement>('[data-project-index]')
+        .forEach((option) => {
+          const active = Number(option.dataset.projectIndex) === this.selectedProjectIndex;
+          option.setAttribute('aria-selected', String(active));
+          option.tabIndex = active ? 0 : -1;
+        });
+      this.session.selectedProjectId = selected.dataset.projectId ?? '';
+      this.persistSession();
+      if (this.projectStatus)
+        this.projectStatus.textContent = `Selected project: ${selected.dataset.projectTitle ?? 'featured project'}.`;
+      if (focus)
+        this.projectOptions
+          ?.querySelector<HTMLButtonElement>(`[data-project-index="${this.selectedProjectIndex}"]`)
+          ?.focus();
+    }
+
+    private revealProjectSelector() {
+      if (!this.projectSelector || this.featuredProjects.length === 0) return;
+      this.buildProjectOptions();
+      const firstVisible = this.featuredProjects.findIndex((card) => {
+        const bounds = card.getBoundingClientRect();
+        return bounds.top < window.innerHeight * 0.82 && bounds.bottom > 0;
+      });
+      const configuredIndex = this.featuredProjects.findIndex(
+        (card) => card.dataset.projectId === this.session.selectedProjectId,
+      );
+      this.selectProject(
+        configuredIndex >= 0 ? configuredIndex : firstVisible >= 0 ? firstVisible : 0,
+      );
+      this.projectSelector.hidden = false;
+      this.projectOptions
+        ?.querySelector<HTMLButtonElement>(`[data-project-index="${this.selectedProjectIndex}"]`)
+        ?.focus();
+    }
+
+    private onProjectOptionClick = (event: MouseEvent) => {
+      const option = (event.target as HTMLElement).closest<HTMLButtonElement>(
+        '[data-project-index]',
+      );
+      if (!option) return;
+      this.selectProject(Number(option.dataset.projectIndex), true);
+    };
+
+    private onProjectOptionKeyDown = (event: KeyboardEvent) => {
+      const option = (event.target as HTMLElement).closest<HTMLButtonElement>(
+        '[data-project-index]',
+      );
+      if (!option) return;
+      if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+        event.preventDefault();
+        this.selectProject(this.selectedProjectIndex + 1, true);
+      } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+        event.preventDefault();
+        this.selectProject(this.selectedProjectIndex - 1, true);
+      } else if (event.key === 'Home') {
+        event.preventDefault();
+        this.selectProject(0, true);
+      } else if (event.key === 'End') {
+        event.preventDefault();
+        this.selectProject(this.featuredProjects.length - 1, true);
+      }
+    };
 
     private onPointerDown = (event: PointerEvent) => {
       if (!this.ball || !this.spinner || this.state !== 'idle' || event.button !== 0) return;
@@ -396,6 +698,13 @@ const ballVariants = [1, 2, 3].map((index) => withBase(`/volleyballs/ball-${inde
       this.pendingDestinationLabel = destination;
       this.pendingServeType = type;
       this.rallyReceived = false;
+      this.session.rallyNumber += 1;
+      this.session.serveType = type;
+      this.session.phase = 'receive';
+      this.session.pointLabel = '';
+      this.session.returnToRally = false;
+      this.persistSession();
+      this.setRallyPhase('ready');
       this.setRallyLabel(`Serve in flight · ${destination}`);
       this.destinationObserver?.disconnect();
       this.destinationObserver?.observe(target);
@@ -415,7 +724,10 @@ const ballVariants = [1, 2, 3].map((index) => withBase(`/volleyballs/ball-${inde
       }
 
       const stageSize = Math.min(this.clientWidth, this.clientHeight);
-      const flightDuration = type === 'float' ? 1080 : Math.round(960 - strength * 260);
+      const profile = getBallProfile(this.activeBallIndex);
+      const flightDuration = Math.round(
+        (type === 'float' ? 1080 : 960 - strength * 260) * profile.flightScale,
+      );
       const curve = direction >= 0 ? 1 : -1;
       const flightFrames: Keyframe[] =
         type === 'float'
@@ -464,7 +776,9 @@ const ballVariants = [1, 2, 3].map((index) => withBase(`/volleyballs/ball-${inde
 
       const rotationStart = (this.netAngle * 180) / Math.PI;
       const rotationDistance =
-        type === 'float' ? 5 : direction * (720 + Math.max(0.18, strength) * 2160);
+        type === 'float'
+          ? 5 * profile.rotationScale
+          : direction * (720 + Math.max(0.18, strength) * 2160) * profile.rotationScale;
       const spinFrames: Keyframe[] =
         type === 'float'
           ? [
@@ -516,9 +830,7 @@ const ballVariants = [1, 2, 3].map((index) => withBase(`/volleyballs/ball-${inde
       const nextImage = this.images[nextIndex];
       if (!nextImage) return;
       await nextImage.decode().catch(() => undefined);
-      this.images.forEach((image, index) => (image.hidden = index !== nextIndex));
-      this.activeBallIndex = nextIndex;
-      this.ball.dataset.ballIndex = String(nextIndex);
+      this.showBallVariant(nextIndex);
     }
 
     private scrollToTarget(target: HTMLElement, focusTarget: boolean) {
@@ -544,6 +856,258 @@ const ballVariants = [1, 2, 3].map((index) => withBase(`/volleyballs/ball-${inde
       this.dataset.serveType = 'none';
       this.setCaption('Tap: float · circle: spin');
       this.setState('idle');
+    }
+
+    private onRallyAction = async () => {
+      if (!this.rallyReceived || !this.rallyMode || !this.rallyAction) return;
+      this.rallyAction.disabled = true;
+
+      try {
+        if (this.rallyPhase === 'receive') {
+          const target =
+            document.querySelector<HTMLElement>('.recruiter-strip') ?? this.pendingDestination;
+          if (target) await this.animateRallyTouch('receive', target);
+          this.setRallyPhase('set');
+          this.setRallyLabel('Pass controlled · set the offense');
+          this.setCaption('Set the offense');
+          if (this.status) this.status.textContent = 'Nice receive. Set the ball for an attack.';
+        } else if (this.rallyPhase === 'set') {
+          const target = document.querySelector<HTMLElement>('#work');
+          if (target) await this.animateRallyTouch('set', target);
+          this.revealProjectSelector();
+          this.setRallyPhase('attack');
+          this.setRallyLabel('Set placed · choose an attack target');
+          this.setCaption('Choose a project, then attack');
+          if (this.status) this.status.textContent = 'The set is up. Choose a featured project.';
+        } else if (this.rallyPhase === 'attack') {
+          await this.attackSelectedProject();
+        } else if (this.rallyPhase === 'complete') {
+          this.prepareNextServe();
+        }
+      } finally {
+        if (this.rallyAction) this.rallyAction.disabled = false;
+      }
+    };
+
+    private async animateRallyTouch(kind: 'receive' | 'set', target: HTMLElement) {
+      if (!this.ball) return;
+      this.captureRallyBall();
+      this.scrollToTarget(target, false);
+      if (this.reducedMotion.matches || !this.rallyMode) {
+        const destination = this.getElementDestination(target);
+        this.placeFixedBall(destination.x, destination.y);
+        this.showImpact(destination.x, destination.y);
+        return;
+      }
+      await new Promise<void>((resolve) => window.setTimeout(resolve, 180));
+      const destination = this.getElementDestination(target);
+      const profile = getBallProfile(this.activeBallIndex);
+      const duration = Math.round((kind === 'receive' ? 430 : 620) * profile.flightScale);
+      const horizontal = destination.x - this.getFixedBallX();
+      const vertical = destination.y - this.getFixedBallY();
+      const keyframes: Keyframe[] =
+        kind === 'receive'
+          ? [
+              { transform: 'translate3d(0, 0, 0) scale(1)' },
+              {
+                transform: `translate3d(${horizontal * 0.24}px, -${Math.max(12, window.innerHeight * 0.08)}px, 0) scale(.9)`,
+                offset: 0.4,
+              },
+              { transform: `translate3d(${horizontal}px, ${vertical}px, 0) scale(.82)` },
+            ]
+          : [
+              { transform: 'translate3d(0, 0, 0) scale(.82)' },
+              {
+                transform: `translate3d(${horizontal * 0.38}px, -${Math.max(24, window.innerHeight * 0.16)}px, 0) scale(.9)`,
+                offset: 0.42,
+              },
+              { transform: `translate3d(${horizontal}px, ${vertical}px, 0) scale(.76)` },
+            ];
+      this.rallyBallAnimation = this.ball.animate(keyframes, {
+        duration,
+        easing: kind === 'receive' ? 'cubic-bezier(.22,.8,.25,1)' : 'cubic-bezier(.18,.75,.18,1)',
+        fill: 'forwards',
+      });
+      await this.rallyBallAnimation.finished.catch(() => undefined);
+      this.showImpact(destination.x, destination.y);
+    }
+
+    private async attackSelectedProject() {
+      const selected = this.featuredProjects[this.selectedProjectIndex];
+      if (!selected) return;
+      const route = selected.dataset.projectRoute;
+      if (!route) {
+        const fallback = selected.querySelector<HTMLAnchorElement>('a[href]');
+        if (fallback && this.rallyProjectLink) {
+          this.rallyProjectLink.href = fallback.href;
+          this.rallyProjectLink.hidden = false;
+        }
+        this.setRallyPhase('complete');
+        this.setRallyLabel('Point won · project link unavailable');
+        this.setCaption('View the project from the card');
+        if (this.status)
+          this.status.textContent =
+            'This project has no case-study route. Use its card link to view it normally.';
+        return;
+      }
+
+      this.captureRallyBall();
+      const destination = this.getElementDestination(selected);
+      const horizontal = destination.x - this.getFixedBallX();
+      const vertical = destination.y - this.getFixedBallY();
+      const profile = getBallProfile(this.activeBallIndex);
+      const duration = Math.round(360 * profile.attackScale);
+      this.showTrail(horizontal, vertical, duration);
+      if (this.reducedMotion.matches || !this.rallyMode) {
+        this.placeFixedBall(destination.x, destination.y);
+        this.showImpact(destination.x, destination.y);
+      } else {
+        this.rallyBallAnimation = this.ball?.animate(
+          [
+            { transform: 'translate3d(0, 0, 0) scale(.76) rotate(0deg)' },
+            {
+              transform: `translate3d(${horizontal * 0.52}px, ${vertical * 0.42}px, 0) scale(.88) rotate(${profile.rotationScale * 220}deg)`,
+              offset: 0.5,
+            },
+            {
+              transform: `translate3d(${horizontal}px, ${vertical}px, 0) scale(.54) rotate(${profile.rotationScale * 620}deg)`,
+            },
+          ],
+          { duration, easing: 'cubic-bezier(.2,.72,.12,1)', fill: 'forwards' },
+        );
+        await this.rallyBallAnimation?.finished.catch(() => undefined);
+        this.showImpact(destination.x, destination.y);
+      }
+      selected.classList.add('rally-project-hit');
+      await new Promise<void>((resolve) =>
+        window.setTimeout(resolve, this.reducedMotion.matches ? 0 : 220),
+      );
+      selected.classList.remove('rally-project-hit');
+      this.session.phase = 'complete';
+      this.session.pointLabel = getPointLabel(this.pendingServeType);
+      this.session.projectsOpened += 1;
+      this.session.selectedProjectId = selected.dataset.projectId ?? '';
+      this.session.returnToRally = true;
+      this.persistSession();
+      if (this.status)
+        this.status.textContent = `${this.session.pointLabel} at ${selected.dataset.projectTitle ?? 'the selected project'}. Opening its case study.`;
+      window.location.assign(route);
+    }
+
+    private captureRallyBall() {
+      if (!this.ball || this.ball.dataset.rallyFixed === 'true') return;
+      const orbit = this.ball.closest<HTMLElement>('.ball-orbit');
+      orbit?.style.setProperty('animation', 'none');
+      orbit?.style.setProperty('transform', 'none');
+      const bounds = this.ball.getBoundingClientRect();
+      const size = Math.max(72, Math.min(bounds.width || 160, 184));
+      const visible = bounds.width > 0 && bounds.bottom > 0 && bounds.top < window.innerHeight;
+      const x = visible ? bounds.left : (window.innerWidth - size) / 2;
+      const y = visible ? bounds.top : Math.max(88, window.innerHeight * 0.22);
+      this.ball.style.position = 'fixed';
+      this.ball.style.left = `${x}px`;
+      this.ball.style.top = `${y}px`;
+      this.ball.style.width = `${size}px`;
+      this.ball.style.height = `${size}px`;
+      this.ball.style.zIndex = '130';
+      this.ball.style.pointerEvents = 'none';
+      this.ball.style.transform = 'none';
+      this.ball.style.setProperty('--look-x', '0px');
+      this.ball.style.setProperty('--look-y', '0px');
+      this.ball.style.setProperty('--look-r', '0deg');
+      this.ball.dataset.rallyFixed = 'true';
+    }
+
+    private releaseRallyBall() {
+      if (!this.ball) return;
+      this.rallyBallAnimation?.cancel();
+      this.rallyBallAnimation = undefined;
+      this.ball.style.removeProperty('position');
+      this.ball.style.removeProperty('left');
+      this.ball.style.removeProperty('top');
+      this.ball.style.removeProperty('width');
+      this.ball.style.removeProperty('height');
+      this.ball.style.removeProperty('z-index');
+      this.ball.style.removeProperty('pointer-events');
+      this.ball.style.removeProperty('transform');
+      this.ball.style.removeProperty('--look-x');
+      this.ball.style.removeProperty('--look-y');
+      this.ball.style.removeProperty('--look-r');
+      const orbit = this.ball.closest<HTMLElement>('.ball-orbit');
+      orbit?.style.removeProperty('animation');
+      orbit?.style.removeProperty('transform');
+      delete this.ball.dataset.rallyFixed;
+    }
+
+    private getFixedBallX() {
+      return Number.parseFloat(this.ball?.style.left ?? '0') || 0;
+    }
+
+    private getFixedBallY() {
+      return Number.parseFloat(this.ball?.style.top ?? '0') || 0;
+    }
+
+    private placeFixedBall(x: number, y: number) {
+      if (!this.ball) return;
+      this.ball.style.left = `${x}px`;
+      this.ball.style.top = `${y}px`;
+    }
+
+    private getElementDestination(element: HTMLElement) {
+      const bounds = element.getBoundingClientRect();
+      const size = Number.parseFloat(this.ball?.style.width ?? '120') || 120;
+      const x = clamp(bounds.left + bounds.width / 2 - size / 2, 16, window.innerWidth - size - 16);
+      const y = clamp(
+        bounds.top + Math.min(96, Math.max(32, bounds.height * 0.28)) - size / 2,
+        72,
+        window.innerHeight - size - 72,
+      );
+      return { x, y };
+    }
+
+    private showImpact(x: number, y: number) {
+      const impact = this.rallyEffects?.querySelector<HTMLElement>('[data-rally-impact]');
+      if (!impact) return;
+      impact.style.left = `${x}px`;
+      impact.style.top = `${y}px`;
+      impact.classList.remove('is-active');
+      void impact.offsetWidth;
+      impact.classList.add('is-active');
+    }
+
+    private showTrail(horizontal: number, vertical: number, duration: number) {
+      const trail = this.rallyEffects?.querySelector<HTMLElement>('[data-rally-trail]');
+      if (!trail) return;
+      const length = Math.hypot(horizontal, vertical);
+      trail.style.width = `${Math.min(length, Math.max(window.innerWidth, window.innerHeight))}px`;
+      trail.style.left = `${this.getFixedBallX()}px`;
+      trail.style.top = `${this.getFixedBallY()}px`;
+      trail.style.setProperty('--trail-angle', `${Math.atan2(vertical, horizontal)}rad`);
+      trail.style.animationDuration = `${duration}ms`;
+      trail.classList.remove('is-active');
+      void trail.offsetWidth;
+      trail.classList.add('is-active');
+    }
+
+    private prepareNextServe() {
+      this.releaseRallyBall();
+      this.rallyReceived = false;
+      this.pendingDestination = undefined;
+      this.pendingDestinationLabel = '';
+      this.session.phase = 'ready';
+      this.session.serveType = 'none';
+      this.session.pointLabel = '';
+      this.session.returnToRally = false;
+      this.persistSession();
+      this.setRallyPhase('ready');
+      this.setRallyLabel('Ready to serve');
+      this.setCaption('Tap: float · circle: spin');
+      if (this.status) this.status.textContent = 'Back at the baseline. Choose your next serve.';
+      window.scrollTo({ top: 0, behavior: this.reducedMotion.matches ? 'auto' : 'smooth' });
+      window.setTimeout(
+        () => this.ball?.focus({ preventScroll: true }),
+        this.reducedMotion.matches ? 0 : 300,
+      );
     }
 
     private resetGesture(message = 'Tap: float · circle: spin') {
@@ -573,14 +1137,43 @@ const ballVariants = [1, 2, 3].map((index) => withBase(`/volleyballs/ball-${inde
 
     private setRallyLabel(message: string) {
       if (this.rallyLabel) this.rallyLabel.textContent = message;
-      this.dataset.rallyState = this.rallyReceived ? 'received' : 'in-flight';
+      this.dataset.rallyState =
+        this.rallyPhase === 'ready' ? 'ready' : this.rallyReceived ? 'received' : 'in-flight';
+      this.updateBallIdentity();
+    }
+
+    private setRallyPhase(phase: RallyPhase) {
+      this.rallyPhase = phase;
+      this.dataset.rallyPhase = phase;
+      if (!this.rallyControls || !this.rallyPrompt || !this.rallyAction) return;
+
+      const labels: Record<Exclude<RallyPhase, 'ready'>, [string, string]> = {
+        receive: ['Receive the serve', 'Receive'],
+        set: ['Set the offense', 'Set'],
+        attack: ['Choose an attack target', 'Attack'],
+        complete: ['Rally complete', 'Serve again'],
+      };
+      const copy = phase === 'ready' ? undefined : labels[phase];
+      this.rallyControls.hidden = !copy || !this.rallyMode;
+      if (this.projectSelector) this.projectSelector.hidden = !this.rallyMode || phase !== 'attack';
+      if (this.rallyProjectLink && phase !== 'complete') this.rallyProjectLink.hidden = true;
+      if (copy) {
+        this.rallyPrompt.textContent = copy[0];
+        this.rallyAction.textContent = copy[1];
+      }
+      this.updateBallIdentity();
     }
 
     private markRallyReceived() {
+      if (this.rallyReceived) return;
       this.rallyReceived = true;
+      this.session.successfulServes += 1;
+      this.session.phase = 'receive';
+      this.persistSession();
+      this.setRallyPhase('receive');
       this.setRallyLabel(`Rally received · ${this.pendingDestinationLabel}`);
       if (this.status)
-        this.status.textContent = `Rally received at ${this.pendingDestinationLabel}. ${this.pendingServeType === 'spin' ? 'Spin' : 'Float'} serve complete — serve again when you are ready.`;
+        this.status.textContent = `${this.pendingServeType === 'spin' ? 'Spin' : 'Float'} serve received at ${this.pendingDestinationLabel}. Choose Receive to keep the rally alive.`;
     }
 
     private onStageMove = (event: PointerEvent) => {
@@ -617,6 +1210,21 @@ const ballVariants = [1, 2, 3].map((index) => withBase(`/volleyballs/ball-${inde
 </script>
 
 <style>
+  .volleyball-stage--static .serve-meter,
+  .volleyball-stage--static .ball-caption,
+  .volleyball-stage--static .rally-badge,
+  .volleyball-stage--static .rally-mode-toggle,
+  .volleyball-stage--static .rally-controls,
+  .volleyball-stage--static .rally-effects,
+  .volleyball-stage--static #volleyball-instructions,
+  .volleyball-stage--static [data-serve-status] {
+    display: none;
+  }
+
+  .volleyball-stage--static .volleyball {
+    cursor: default;
+  }
+
   .volleyball-stage {
     --charge: 0;
     position: relative;
@@ -852,6 +1460,193 @@ const ballVariants = [1, 2, 3].map((index) => withBase(`/volleyballs/ball-${inde
     text-transform: uppercase;
   }
 
+  .rally-mode-toggle {
+    position: absolute;
+    z-index: 2;
+    top: 6%;
+    right: 6%;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 0.56rem;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+
+  .rally-mode-toggle input {
+    width: 1rem;
+    height: 1rem;
+    margin: 0;
+    accent-color: var(--yellow);
+  }
+
+  .rally-controls {
+    position: fixed;
+    z-index: 120;
+    right: 1rem;
+    bottom: 1rem;
+    left: 1rem;
+    display: flex;
+    width: min(38rem, calc(100vw - 2rem));
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-inline: auto;
+    padding: 0.8rem 0.85rem 0.8rem 1rem;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-md);
+    background: rgba(7, 17, 27, 0.94);
+    box-shadow: 0 1rem 3rem rgba(0, 0, 0, 0.28);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+    backdrop-filter: blur(18px) saturate(140%);
+  }
+
+  .rally-controls[hidden],
+  .rally-project-selector[hidden],
+  .rally-controls__project-link[hidden] {
+    display: none;
+  }
+
+  .volleyball-stage[data-avoid-contact='true'] .rally-controls {
+    top: max(5.75rem, env(safe-area-inset-top));
+    bottom: auto;
+  }
+
+  .rally-controls__header {
+    display: flex;
+    min-width: 0;
+    flex: 1 1 auto;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .rally-scoreboard {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.25rem 0.55rem;
+    max-width: 15rem;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 0.52rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .rally-scoreboard span:last-child {
+    color: var(--yellow);
+  }
+
+  .rally-controls__eyebrow,
+  .rally-controls__prompt {
+    display: block;
+  }
+
+  .rally-controls__eyebrow {
+    color: var(--yellow);
+    font-family: var(--font-mono);
+    font-size: 0.55rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .rally-controls__prompt {
+    margin-top: 0.2rem;
+    color: var(--paper);
+    font-family: var(--font-display);
+    font-size: 0.95rem;
+    font-weight: 700;
+  }
+
+  .rally-controls__action {
+    flex: 0 0 auto;
+    min-height: 2.4rem;
+    padding: 0.55rem 0.9rem;
+    font-size: 0.72rem;
+  }
+
+  .rally-controls__project-link {
+    flex: 0 0 auto;
+    min-height: 2.4rem;
+    padding: 0.55rem 0.9rem;
+    font-size: 0.72rem;
+  }
+
+  .rally-project-selector {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  .rally-project-options {
+    display: flex;
+    gap: 0.4rem;
+    margin-top: 0.4rem;
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+
+  .rally-project-option {
+    flex: 0 0 auto;
+    padding: 0.42rem 0.6rem;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--muted-strong);
+    font-family: var(--font-mono);
+    font-size: 0.58rem;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+  }
+
+  .rally-project-option[aria-selected='true'] {
+    border-color: var(--yellow);
+    background: rgba(246, 211, 101, 0.12);
+    color: var(--paper);
+  }
+
+  .rally-project-option:focus-visible {
+    outline: 2px solid var(--yellow);
+    outline-offset: 2px;
+  }
+
+  .rally-effects {
+    position: fixed;
+    z-index: 125;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  .rally-impact {
+    position: absolute;
+    width: 3rem;
+    height: 3rem;
+    margin: -1.5rem 0 0 -1.5rem;
+    border: 2px solid var(--yellow);
+    border-radius: 50%;
+    opacity: 0;
+    transform: scale(0.55);
+  }
+
+  .rally-impact.is-active {
+    animation: rally-impact 360ms ease-out both;
+  }
+
+  .rally-trail {
+    position: absolute;
+    height: 1px;
+    transform-origin: left center;
+    background: linear-gradient(90deg, transparent, rgba(246, 211, 101, 0.65), transparent);
+    opacity: 0;
+  }
+
+  .rally-trail.is-active {
+    animation: rally-trail 360ms ease-out both;
+  }
+
   .rally-dot {
     width: 0.4rem;
     height: 0.4rem;
@@ -921,6 +1716,33 @@ const ballVariants = [1, 2, 3].map((index) => withBase(`/volleyballs/ball-${inde
       left: 4%;
       max-width: 42%;
     }
+
+    .rally-controls {
+      bottom: max(1rem, env(safe-area-inset-bottom));
+      flex-wrap: wrap;
+      width: min(100% - 1rem, 38rem);
+      padding: 0.7rem;
+    }
+
+    .rally-controls__header {
+      width: 100%;
+      align-items: flex-start;
+    }
+
+    .rally-scoreboard {
+      max-width: 9rem;
+      font-size: 0.48rem;
+    }
+
+    .rally-controls__action,
+    .rally-controls__project-link {
+      min-height: 2.65rem;
+    }
+
+    .volleyball-stage[data-avoid-contact='true'] .rally-controls {
+      top: max(5.75rem, env(safe-area-inset-top));
+      bottom: auto;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -943,12 +1765,42 @@ const ballVariants = [1, 2, 3].map((index) => withBase(`/volleyballs/ball-${inde
     .volleyball-stage[data-rally-state='received'] .rally-dot {
       animation: none;
     }
+
+    .rally-impact,
+    .rally-trail {
+      animation: none !important;
+    }
   }
 
   @keyframes rally-pulse {
     70%,
     100% {
       box-shadow: 0 0 0 0.45rem rgba(243, 200, 74, 0);
+    }
+  }
+
+  @keyframes rally-impact {
+    from {
+      opacity: 0.8;
+      transform: scale(0.55);
+    }
+    to {
+      opacity: 0;
+      transform: scale(1.65);
+    }
+  }
+
+  @keyframes rally-trail {
+    from {
+      opacity: 0;
+      transform: rotate(var(--trail-angle, 0rad)) scaleX(0.1);
+    }
+    30% {
+      opacity: 0.75;
+    }
+    to {
+      opacity: 0;
+      transform: rotate(var(--trail-angle, 0rad)) scaleX(1);
     }
   }
 </style>

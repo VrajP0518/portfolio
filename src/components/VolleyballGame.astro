@@ -1,0 +1,1516 @@
+---
+import { withBase } from '@/lib/paths';
+
+const ballVariants = [1, 2, 3].map((index) =>
+  withBase(`/images/volleyballs/ball-${index}-transparent.webp`),
+);
+---
+
+<volleyball-game-host class="volleyball-game-host">
+  <dialog class="volleyball-game" data-volleyball-dialog aria-labelledby="game-title">
+    <div class="game-shell">
+      <header class="game-header">
+        <div>
+          <p class="eyebrow">Court / Portfolio rally</p>
+          <h2 id="game-title">Play Volleyball</h2>
+        </div>
+        <div class="game-header-actions">
+          <button class="game-pause" type="button" data-game-pause aria-pressed="false"
+            >Pause</button
+          >
+          <a class="game-full-link" href={withBase('/game')}>Open full game</a>
+          <button
+            class="game-close"
+            type="button"
+            data-game-close
+            aria-label="Close volleyball game">×</button
+          >
+        </div>
+      </header>
+
+      <div class="game-layout">
+        <aside class="game-progression" aria-labelledby="progression-title">
+          <p class="meta-label" id="progression-title">Portfolio progression</p>
+          <p class="game-progression-intro">Build the rally to reveal the work behind the court.</p>
+          <ol>
+            <li data-unlock-step="1">
+              <span>01</span><div><strong>Serve</strong><small>Intro</small></div>
+            </li>
+            <li data-unlock-step="2">
+              <span>02</span><div><strong>Pass</strong><small>Strengths</small></div>
+            </li>
+            <li data-unlock-step="3">
+              <span>03</span><div><strong>Set</strong><small>Selected work</small></div>
+            </li>
+            <li data-unlock-step="4">
+              <span>04</span><div><strong>Hit</strong><small>Featured project</small></div>
+            </li>
+            <li data-unlock-step="5">
+              <span>05</span><div><strong>Rally won</strong><small>Contact / continue</small></div>
+            </li>
+          </ol>
+          <button class="game-browse" type="button" data-game-browse>Continue browsing</button>
+        </aside>
+
+        <section class="game-main" aria-labelledby="court-title">
+          <div class="game-scoreboard" data-game-scoreboard aria-label="Volleyball score">
+            <div><span class="score-label">Vraj</span><strong data-player-score>0</strong></div>
+            <span class="score-divider">:</span>
+            <div><span class="score-label">Machine</span><strong data-machine-score>0</strong></div>
+            <span class="score-rally" data-game-rally>Rally 1</span>
+          </div>
+
+          <div class="game-court" data-game-court>
+            <h3 class="sr-only" id="court-title">Volleyball court</h3>
+            <canvas class="arena-canvas" data-arena-canvas aria-hidden="true"></canvas>
+            <div class="court-floor" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+            <span class="court-backline court-backline--left" aria-hidden="true"></span>
+            <span class="court-backline court-backline--right" aria-hidden="true"></span>
+            <span class="court-net" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+            <div class="court-player court-player--user" aria-hidden="true">
+              <span class="player-head"></span><span class="player-body"></span><span
+                class="player-arm"></span>
+            </div>
+            <div class="court-player court-player--machine" aria-hidden="true">
+              <span class="player-head"></span><span class="player-body"></span><span
+                class="player-arm"></span>
+            </div>
+            <div class="game-ball" data-game-ball aria-hidden="true">
+              {
+                ballVariants.map((source, index) => (
+                  <img
+                    src={source}
+                    alt=""
+                    width="640"
+                    height="640"
+                    hidden={index !== 0}
+                    data-game-ball-variant={index}
+                  />
+                ))
+              }
+            </div>
+            <span class="game-ball-shadow" data-game-ball-shadow aria-hidden="true"></span>
+            <span class="court-mark court-mark--left" aria-hidden="true"></span>
+            <span class="court-mark court-mark--right" aria-hidden="true"></span>
+            <p class="game-callout" data-game-callout aria-hidden="true"></p>
+          </div>
+
+          <div class="game-status-block">
+            <p class="game-phase" data-game-phase>Ready to serve</p>
+            <p class="game-status" data-game-status role="status" aria-live="polite">
+              Serve starts the rally. The first point is yours to play.
+            </p>
+          </div>
+          <div class="game-controls">
+            <button class="button button--primary game-action" type="button" data-game-action
+              >Serve</button
+            >
+            <span class="game-window" data-game-window>Press Enter or Space</span>
+          </div>
+          <div class="game-lane-controls" aria-label="Choose player lane">
+            <button type="button" data-lane-left aria-label="Move player left">←</button>
+            <span data-player-lane>Lane 2 / 3</span>
+            <button type="button" data-lane-right aria-label="Move player right">→</button>
+          </div>
+          <div class="game-input-hints" aria-label="Volleyball controls">
+            <span><kbd>W</kbd> jump</span>
+            <span><kbd>A</kbd><kbd>D</kbd> move</span>
+            <span><kbd>RMB</kbd> pass / set</span>
+            <span><kbd>LMB</kbd> hit</span>
+          </div>
+        </section>
+      </div>
+    </div>
+  </dialog>
+</volleyball-game-host>
+
+<script>
+  import {
+    advanceAfterRally,
+    applyMachineAction,
+    applyPlayerAction,
+    createGameState,
+    getActionForPhase,
+    getActionLabel,
+    type GamePhase,
+    type PlayerAction,
+  } from '@/lib/volleyballGame';
+  import { createArenaRandom, type ArenaRandom } from '@/lib/arenaRandom';
+  import {
+    createArenaTrajectory,
+    getArenaDepthScale,
+    projectArenaPoint,
+    sampleArenaTrajectory,
+    type ArenaPoint,
+    type ArenaTrajectory,
+  } from '@/lib/arenaPhysics';
+  import { getRallyProgressionStep } from '@/lib/volleyballRally';
+
+  class VolleyballGame extends HTMLElement {
+    private dialog: HTMLDialogElement | undefined;
+    private action: HTMLButtonElement | undefined;
+    private closeButton: HTMLButtonElement | undefined;
+    private pauseButton: HTMLButtonElement | undefined;
+    private browseButton: HTMLButtonElement | undefined;
+    private phaseLabel: HTMLElement | undefined;
+    private status: HTMLElement | undefined;
+    private windowLabel: HTMLElement | undefined;
+    private playerScore: HTMLElement | undefined;
+    private machineScore: HTMLElement | undefined;
+    private rallyLabel: HTMLElement | undefined;
+    private scoreboard: HTMLElement | undefined;
+    private canvas: HTMLCanvasElement | undefined;
+    private canvasContext: CanvasRenderingContext2D | undefined;
+    private callout: HTMLElement | undefined;
+    private laneLabel: HTMLElement | undefined;
+    private laneLeft: HTMLButtonElement | undefined;
+    private laneRight: HTMLButtonElement | undefined;
+    private ballImages: HTMLImageElement[] = [];
+    private unlockSteps: HTMLElement[] = [];
+    private state = createGameState();
+    private lastFocused: HTMLElement | null = null;
+    private backgroundInert: HTMLElement[] = [];
+    private timers = new Set<number>();
+    private paused = false;
+    private busy = false;
+    private playerLane = 1;
+    private reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    private initialized = false;
+    private random: ArenaRandom = createArenaRandom();
+    private arenaFrame = 0;
+    private arenaLastFrame = 0;
+    private arenaTrajectory: ArenaTrajectory | undefined;
+    private arenaClock = 0;
+    private playerX = 0.2;
+    private machineX = 0.8;
+    private machineTargetX = 0.8;
+    private playerJump = 0;
+    private machineJump = 0;
+    private playerJumpVelocity = 0;
+    private machineJumpVelocity = 0;
+    private heldKeys = new Set<string>();
+    private handleGlobalKeydown = (event: KeyboardEvent) => {
+      if (!this.dialog?.open || this.paused) return;
+      const key = event.key.toLowerCase();
+      if (key === 'a' || key === 'd' || event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+        event.preventDefault();
+        this.heldKeys.add(key);
+        return;
+      }
+      if (key === 'w') {
+        event.preventDefault();
+        this.jumpPlayer();
+        return;
+      }
+      if (this.busy) return;
+      const target = event.target as HTMLElement | null;
+      if (target?.closest('button, a, input, textarea, select')) return;
+      if (event.key === 'Enter' || event.key === ' ' || event.code === 'Space') {
+        event.preventDefault();
+        void this.playAction();
+      }
+    };
+    private handleGlobalKeyup = (event: KeyboardEvent) => {
+      this.heldKeys.delete(event.key.toLowerCase());
+      this.heldKeys.delete(event.key);
+    };
+
+    connectedCallback() {
+      if (this.initialized) return;
+      this.initialized = true;
+      document.addEventListener('keydown', this.handleGlobalKeydown);
+      document.addEventListener('keyup', this.handleGlobalKeyup);
+      this.dialog = this.querySelector<HTMLDialogElement>('[data-volleyball-dialog]') ?? undefined;
+      this.action = this.querySelector<HTMLButtonElement>('[data-game-action]') ?? undefined;
+      this.closeButton = this.querySelector<HTMLButtonElement>('[data-game-close]') ?? undefined;
+      this.pauseButton = this.querySelector<HTMLButtonElement>('[data-game-pause]') ?? undefined;
+      this.browseButton = this.querySelector<HTMLButtonElement>('[data-game-browse]') ?? undefined;
+      this.phaseLabel = this.querySelector<HTMLElement>('[data-game-phase]') ?? undefined;
+      this.status = this.querySelector<HTMLElement>('[data-game-status]') ?? undefined;
+      this.windowLabel = this.querySelector<HTMLElement>('[data-game-window]') ?? undefined;
+      this.playerScore = this.querySelector<HTMLElement>('[data-player-score]') ?? undefined;
+      this.machineScore = this.querySelector<HTMLElement>('[data-machine-score]') ?? undefined;
+      this.rallyLabel = this.querySelector<HTMLElement>('[data-game-rally]') ?? undefined;
+      this.scoreboard = this.querySelector<HTMLElement>('[data-game-scoreboard]') ?? undefined;
+      this.canvas = this.querySelector<HTMLCanvasElement>('[data-arena-canvas]') ?? undefined;
+      this.canvasContext = this.canvas?.getContext('2d') ?? undefined;
+      this.callout = this.querySelector<HTMLElement>('[data-game-callout]') ?? undefined;
+      this.laneLabel = this.querySelector<HTMLElement>('[data-player-lane]') ?? undefined;
+      this.laneLeft = this.querySelector<HTMLButtonElement>('[data-lane-left]') ?? undefined;
+      this.laneRight = this.querySelector<HTMLButtonElement>('[data-lane-right]') ?? undefined;
+      const court = this.querySelector<HTMLElement>('[data-game-court]');
+      this.ballImages = [...this.querySelectorAll<HTMLImageElement>('[data-game-ball-variant]')];
+      this.unlockSteps = [...this.querySelectorAll<HTMLElement>('[data-unlock-step]')];
+      if (!this.dialog || !this.action || !this.closeButton) return;
+
+      document.querySelectorAll<HTMLElement>('[data-volleyball-open]').forEach((trigger) => {
+        trigger.addEventListener('click', () => this.open(trigger));
+      });
+      this.closeButton.addEventListener('click', () => this.close(true));
+      this.pauseButton?.addEventListener('click', () => this.togglePause());
+      this.browseButton?.addEventListener('click', () => this.close(true));
+      this.laneLeft?.addEventListener('click', () => this.movePlayerLane(-1));
+      this.laneRight?.addEventListener('click', () => this.movePlayerLane(1));
+      court?.addEventListener('contextmenu', (event) => {
+        event.preventDefault();
+        this.playCourtAction('right');
+      });
+      court?.addEventListener('pointerup', (event) => {
+        if (event.pointerType === 'touch') {
+          this.playCourtAction('tap');
+        } else if (event.button === 0) {
+          this.playCourtAction('left');
+        }
+      });
+      this.action.addEventListener('click', () => void this.playAction());
+      this.action.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' || event.key === ' ' || event.code === 'Space') {
+          event.preventDefault();
+          event.stopPropagation();
+          void this.playAction();
+        }
+      });
+      this.dialog.addEventListener('cancel', (event) => {
+        event.preventDefault();
+        this.close(true);
+      });
+      this.dialog.addEventListener('click', (event) => {
+        if (event.target === this.dialog) this.close(true);
+      });
+      this.dialog.addEventListener('keydown', (event) => {
+        if (event.key === 'ArrowLeft' || event.key.toLowerCase() === 'a') {
+          event.preventDefault();
+          this.movePlayerLane(-1);
+          return;
+        }
+        if (event.key === 'ArrowRight' || event.key.toLowerCase() === 'd') {
+          event.preventDefault();
+          this.movePlayerLane(1);
+          return;
+        }
+        if (event.key === 'Enter' || event.key === ' ' || event.code === 'Space') {
+          const target = event.target as HTMLElement;
+          if (target === this.dialog || target === this.action) {
+            event.preventDefault();
+            void this.playAction();
+          }
+        }
+      });
+      this.render();
+    }
+
+    disconnectedCallback() {
+      this.clearTimers();
+      this.stopArenaLoop();
+      this.restoreBackground();
+      document.removeEventListener('keydown', this.handleGlobalKeydown);
+      document.removeEventListener('keyup', this.handleGlobalKeyup);
+    }
+
+    private open(trigger: HTMLElement) {
+      if (!this.dialog || this.dialog.open) return;
+      this.lastFocused = trigger;
+      this.state = createGameState(this.readBallIndex());
+      this.random = createArenaRandom(this.readSeed());
+      this.paused = false;
+      this.busy = false;
+      this.playerLane = 1;
+      this.playerX = 0.2;
+      this.machineX = 0.8;
+      this.machineTargetX = 0.8;
+      this.playerJump = 0;
+      this.machineJump = 0;
+      this.playerJumpVelocity = 0;
+      this.machineJumpVelocity = 0;
+      this.arenaClock = 0;
+      this.heldKeys.clear();
+      this.clearTimers();
+      this.render();
+      this.dialog.showModal();
+      this.startArenaLoop();
+      document.body.dataset.volleyballActive = 'true';
+      document.documentElement.classList.add('volleyball-open');
+      this.inertBackground();
+      this.closeButton?.focus();
+    }
+
+    private close(restoreSection: boolean) {
+      if (!this.dialog?.open) return;
+      this.clearTimers();
+      this.restoreBackground();
+      this.dialog.close();
+      this.stopArenaLoop();
+      document.body.removeAttribute('data-volleyball-active');
+      document.documentElement.classList.remove('volleyball-open');
+      this.lastFocused?.focus();
+      if (restoreSection) this.scrollToUnlocked();
+    }
+
+    private inertBackground() {
+      const main = document.querySelector<HTMLElement>('#main-content');
+      const nodes = [
+        ...[...document.body.children].filter((node) => node !== this),
+        ...(main ? [...main.children].filter((node) => node !== this) : []),
+      ] as HTMLElement[];
+      this.backgroundInert = [...new Set(nodes)];
+      this.backgroundInert.forEach((node) => node.setAttribute('inert', ''));
+    }
+
+    private restoreBackground() {
+      this.backgroundInert.forEach((node) => node.removeAttribute('inert'));
+      this.backgroundInert = [];
+    }
+
+    private async playAction() {
+      if (this.busy || this.paused || !this.dialog?.open) return;
+      const action = getActionForPhase(this.state.phase);
+      if (!action) {
+        if (this.state.phase === 'rally-result') {
+          this.state = advanceAfterRally(this.state);
+          this.render();
+        } else if (this.state.phase === 'match-end') {
+          this.state = createGameState(this.state.ballIndex);
+          this.render();
+        }
+        return;
+      }
+
+      this.busy = true;
+      const actionButton = this.action;
+      if (!actionButton) return;
+      actionButton.disabled = true;
+      await this.animateBall(action);
+      this.state = applyPlayerAction(this.state, action, this.playerRoll(action));
+      this.busy = false;
+      this.render();
+      if (this.state.phase === 'cpu-receive') this.scheduleCpuSequence();
+    }
+
+    private playCourtAction(input: 'left' | 'right' | 'tap') {
+      if (this.busy || this.paused || !this.dialog?.open) return;
+      const action = getActionForPhase(this.state.phase);
+      if (!action) return;
+      const allowed =
+        input === 'tap' ||
+        (input === 'right' && (action === 'receive' || action === 'set')) ||
+        (input === 'left' && action === 'attack');
+      if (allowed) void this.playAction();
+    }
+
+    private scheduleCpuSequence() {
+      const phases: Array<{
+        phase: GamePhase;
+        action: 'receive' | 'set' | 'attack';
+        delay: number;
+      }> = [
+        { phase: 'cpu-receive', action: 'receive', delay: 360 },
+        { phase: 'cpu-set', action: 'set', delay: 430 },
+        { phase: 'cpu-attack', action: 'attack', delay: 500 },
+      ];
+      let step = 0;
+      const next = () => {
+        if (!this.dialog?.open || this.paused || step >= phases.length) return;
+        const current = phases[step];
+        if (!current) return;
+        if (this.state.phase !== current.phase) return;
+        this.setStatus(
+          current.action === 'receive'
+            ? 'Machine receives the ball.'
+            : current.action === 'set'
+              ? 'Machine is building an attack.'
+              : 'Machine sends it back.',
+        );
+        this.machineJumpVelocity = current.action === 'attack' ? 1.05 : 0.5;
+        this.setCourtMotion(`machine-${current.action}`);
+        this.schedule(
+          () => {
+            this.state = applyMachineAction(this.state, current.action, this.machineRoll());
+            step += 1;
+            this.render();
+            if (this.state.phase === 'user-receive-window') {
+              this.setStatus('The return is playable. Pass it back.');
+              return;
+            }
+            if (this.state.phase === 'rally-result') return;
+            next();
+          },
+          this.reducedMotion.matches ? 30 : current.delay,
+        );
+      };
+      next();
+    }
+
+    private playerRoll(action: PlayerAction) {
+      if (this.state.rallyNumber === 1) return this.state.playerContacts < 4 ? 0.95 : 0;
+      const laneAdjustment =
+        action === 'receive' && this.playerLane === 2
+          ? -0.08
+          : action === 'attack' && this.playerLane === 0
+            ? 0.04
+            : 0;
+      return Math.max(0, Math.min(1, this.random() + laneAdjustment));
+    }
+
+    private machineRoll() {
+      if (this.state.rallyNumber === 1) return 0.95;
+      if (this.state.rallyNumber === 2) return 0;
+      return this.random();
+    }
+
+    private async animateBall(action: PlayerAction) {
+      this.setCourtMotion(`player-${action}`);
+      if (this.reducedMotion.matches) return;
+      await new Promise<void>((resolve) => this.schedule(resolve, action === 'attack' ? 420 : 320));
+    }
+
+    private setCourtMotion(name: string) {
+      const court = this.querySelector<HTMLElement>('[data-game-court]');
+      if (!court) return;
+      court.dataset.motion = '';
+      void court.offsetWidth;
+      court.dataset.motion = name;
+      const trajectories: Record<string, [ArenaPoint, ArenaPoint, number, number]> = {
+        'player-serve': [{ x: 0.2, y: 0.7 }, { x: 0.78, y: 0.34 }, 0.2, 420],
+        'player-receive': [{ x: 0.78, y: 0.34 }, { x: 0.28, y: 0.56 }, 0.1, 320],
+        'player-set': [{ x: 0.28, y: 0.56 }, { x: 0.34, y: 0.25 }, 0.18, 360],
+        'player-attack': [{ x: 0.34, y: 0.25 }, { x: 0.78, y: 0.68 }, 0.08, 420],
+        'machine-receive': [{ x: 0.78, y: 0.68 }, { x: 0.7, y: 0.42 }, 0.1, 360],
+        'machine-set': [{ x: 0.7, y: 0.42 }, { x: 0.66, y: 0.2 }, 0.16, 430],
+        'machine-attack': [{ x: 0.66, y: 0.2 }, { x: 0.24, y: 0.68 }, 0.06, 500],
+      };
+      const trajectory = trajectories[name];
+      if (name.startsWith('machine-')) {
+        this.machineTargetX = name === 'machine-attack' ? 0.58 : 0.72;
+      } else if (name === 'player-receive') {
+        this.playerX = Math.max(0.08, Math.min(0.42, this.playerX));
+      }
+      this.arenaTrajectory = trajectory
+        ? createArenaTrajectory(trajectory[0], trajectory[1], trajectory[3], trajectory[2])
+        : undefined;
+    }
+
+    private movePlayerLane(direction: -1 | 1) {
+      this.playerLane = Math.max(0, Math.min(2, this.playerLane + direction));
+      this.playerX = Math.max(0.08, Math.min(0.42, this.playerX + direction * 0.08));
+      this.render();
+    }
+
+    private jumpPlayer() {
+      if (this.playerJump > 0.02 || this.busy || this.paused) return;
+      this.playerJumpVelocity = 1.15;
+    }
+
+    private togglePause() {
+      this.paused = !this.paused;
+      if (this.paused) this.clearTimers();
+      if (this.pauseButton) {
+        this.pauseButton.textContent = this.paused ? 'Resume' : 'Pause';
+        this.pauseButton.setAttribute('aria-pressed', String(this.paused));
+      }
+      this.setStatus(this.paused ? 'Game paused.' : 'Back on court. Make the next contact.');
+      if (
+        !this.paused &&
+        (this.state.phase === 'cpu-receive' ||
+          this.state.phase === 'cpu-set' ||
+          this.state.phase === 'cpu-attack')
+      ) {
+        this.scheduleCpuSequence();
+      }
+    }
+
+    private render() {
+      const labels: Record<GamePhase, string> = {
+        closed: 'Closed',
+        intro: 'Ready',
+        'ready-to-serve': 'Ready to serve',
+        'serve-flight': 'Serve in flight',
+        'user-receive-window': 'Your pass',
+        'user-set-window': 'Your set',
+        'user-attack-window': 'Your attack',
+        'cpu-receive': 'Machine receive',
+        'cpu-set': 'Machine set',
+        'cpu-attack': 'Machine attack',
+        'rally-result': this.state.winner === 'player' ? 'Point won' : 'Point to machine',
+        'scoreboard-reveal': 'Scoreboard',
+        'next-rally': 'Next rally',
+        'match-end': this.state.winner === 'player' ? 'Match won' : 'Match over',
+      };
+      const action = getActionForPhase(this.state.phase);
+      if (this.phaseLabel) this.phaseLabel.textContent = labels[this.state.phase];
+      if (this.playerScore) this.playerScore.textContent = String(this.state.playerScore);
+      if (this.machineScore) this.machineScore.textContent = String(this.state.machineScore);
+      if (this.rallyLabel) this.rallyLabel.textContent = `Rally ${this.state.rallyNumber}`;
+      if (this.laneLabel) this.laneLabel.textContent = `Lane ${this.playerLane + 1} / 3`;
+      const court = this.querySelector<HTMLElement>('[data-game-court]');
+      court?.style.setProperty('--player-lane', String(this.playerLane));
+      court?.style.setProperty('--player-x', String(this.playerX));
+      court?.style.setProperty('--machine-x', String(this.machineX));
+      court?.style.setProperty('--player-jump', String(this.playerJump));
+      court?.style.setProperty('--machine-jump', String(this.machineJump));
+      if (this.action) {
+        this.action.hidden =
+          !action && this.state.phase !== 'rally-result' && this.state.phase !== 'match-end';
+        this.action.disabled = this.busy || this.paused;
+        this.action.textContent = action
+          ? getActionLabel(action)
+          : this.state.phase === 'match-end'
+            ? 'Play again'
+            : 'Next rally';
+      }
+      if (this.windowLabel) {
+        this.windowLabel.textContent = this.paused
+          ? 'Resume when ready'
+          : action
+            ? 'W jump · A/D move · right-click pass/set · left-click hit'
+            : 'Watch the return';
+      }
+      this.setStatus(this.statusForPhase(this.state.phase));
+      if (this.callout) {
+        this.callout.textContent =
+          this.state.phase === 'rally-result' ? (this.state.fault ?? '') : '';
+        this.callout.toggleAttribute('data-visible', this.state.phase === 'rally-result');
+      }
+      this.unlockSteps.forEach((step) => {
+        const unlocked = Number(step.dataset.unlockStep) <= this.state.unlocked;
+        step.toggleAttribute('data-unlocked', unlocked);
+      });
+      this.ballImages.forEach((image, index) => {
+        image.hidden = index !== this.state.ballIndex;
+      });
+      if (this.state.phase === 'rally-result') {
+        this.scoreboard?.classList.add('is-revealing');
+        this.schedule(() => this.scoreboard?.classList.remove('is-revealing'), 900);
+      }
+    }
+
+    private statusForPhase(phase: GamePhase) {
+      const statuses: Partial<Record<GamePhase, string>> = {
+        'ready-to-serve': 'Serve starts the rally. The first point is yours to play.',
+        'user-receive-window': 'The return is playable. Pass it back.',
+        'user-set-window': 'Good pass. Set the offense.',
+        'user-attack-window': 'The set is up. Attack the open space.',
+        'cpu-receive': 'The machine is reading the ball.',
+        'cpu-set': 'The machine is building an attack.',
+        'cpu-attack': 'The machine is sending it back.',
+        'rally-result':
+          this.state.winner === 'player'
+            ? 'Point won. Keep the rally moving.'
+            : 'The machine takes the point. Reset and serve again.',
+        'match-end':
+          this.state.winner === 'player'
+            ? 'Match point. Nice work.'
+            : 'Match over. Run it back when you want.',
+      };
+      return statuses[phase] ?? 'The court is ready.';
+    }
+
+    private setStatus(message: string) {
+      if (this.status) this.status.textContent = message;
+    }
+
+    private scrollToUnlocked() {
+      const progression = getRallyProgressionStep(this.state.unlocked);
+      if (!progression) return;
+      document.querySelector<HTMLElement>(progression.anchor)?.scrollIntoView({
+        behavior: this.reducedMotion.matches ? 'auto' : 'smooth',
+        block: 'start',
+      });
+    }
+
+    private startArenaLoop() {
+      if (!this.canvasContext) return;
+      this.arenaLastFrame = performance.now();
+      const frame = (timestamp: number) => {
+        if (!this.dialog?.open) return;
+        const delta = Math.min(64, timestamp - this.arenaLastFrame);
+        this.arenaLastFrame = timestamp;
+        if (!this.paused) this.drawArena(delta);
+        this.arenaFrame = requestAnimationFrame(frame);
+      };
+      this.arenaFrame = requestAnimationFrame(frame);
+    }
+
+    private stopArenaLoop() {
+      if (this.arenaFrame) cancelAnimationFrame(this.arenaFrame);
+      this.arenaFrame = 0;
+      this.arenaTrajectory = undefined;
+    }
+
+    private drawArena(delta: number) {
+      const canvas = this.canvas;
+      const context = this.canvasContext;
+      const court = this.querySelector<HTMLElement>('[data-game-court]');
+      if (!canvas || !context || !court) return;
+      this.updateArenaActors(delta);
+      const bounds = court.getBoundingClientRect();
+      const ratio = Math.min(window.devicePixelRatio || 1, 2);
+      const width = Math.max(1, Math.round(bounds.width * ratio));
+      const height = Math.max(1, Math.round(bounds.height * ratio));
+      if (canvas.width !== width || canvas.height !== height) {
+        canvas.width = width;
+        canvas.height = height;
+        canvas.style.width = `${bounds.width}px`;
+        canvas.style.height = `${bounds.height}px`;
+      }
+      context.setTransform(ratio, 0, 0, ratio, 0, 0);
+      context.clearRect(0, 0, bounds.width, bounds.height);
+      context.strokeStyle = 'rgba(243, 239, 230, 0.12)';
+      context.lineWidth = 1;
+      for (let index = 0; index < 5; index += 1) {
+        const y = bounds.height * (0.18 + index * 0.16);
+        context.beginPath();
+        context.moveTo(bounds.width * (0.08 + index * 0.01), y);
+        context.lineTo(bounds.width * (0.92 - index * 0.01), y);
+        context.stroke();
+      }
+      let sample: ArenaPoint & { progress?: number } = this.idleBallPoint();
+      if (this.arenaTrajectory) {
+        this.arenaTrajectory.elapsed = Math.min(
+          this.arenaTrajectory.duration,
+          this.arenaTrajectory.elapsed +
+            (this.reducedMotion.matches ? this.arenaTrajectory.duration : delta),
+        );
+        sample = sampleArenaTrajectory(this.arenaTrajectory);
+        if ((sample.progress ?? 0) >= 1) this.arenaTrajectory = undefined;
+      }
+      const point = projectArenaPoint(sample, bounds.width, bounds.height);
+      this.setBallVisual(sample.x, sample.y);
+      const radius = 14 * getArenaDepthScale(sample.y);
+      context.strokeStyle = 'rgba(246, 211, 101, 0.25)';
+      context.lineWidth = 2;
+      context.beginPath();
+      context.arc(point.x, point.y, radius * 1.45, 0, Math.PI * 2);
+      context.stroke();
+      context.strokeStyle = 'rgba(246, 211, 101, 0.16)';
+      context.beginPath();
+      context.moveTo(point.x - radius * 2, point.y + radius * 2);
+      context.lineTo(point.x - radius * 7, point.y + radius * 5);
+      context.stroke();
+    }
+
+    private updateArenaActors(delta: number) {
+      const seconds = Math.min(64, delta) / 1000;
+      this.arenaClock += delta;
+      const left = this.heldKeys.has('a') || this.heldKeys.has('ArrowLeft');
+      const right = this.heldKeys.has('d') || this.heldKeys.has('ArrowRight');
+      if (left) this.playerX -= seconds * 0.42;
+      if (right) this.playerX += seconds * 0.42;
+      this.playerX = Math.max(0.08, Math.min(0.42, this.playerX));
+      this.machineX += (this.machineTargetX - this.machineX) * Math.min(1, seconds * 6);
+      this.playerJump = Math.max(0, this.playerJump + this.playerJumpVelocity * seconds);
+      this.machineJump = Math.max(0, this.machineJump + this.machineJumpVelocity * seconds);
+      this.playerJumpVelocity -= seconds * 3.1;
+      this.machineJumpVelocity -= seconds * 3.1;
+      if (this.playerJump === 0) this.playerJumpVelocity = 0;
+      if (this.machineJump === 0) this.machineJumpVelocity = 0;
+      const court = this.querySelector<HTMLElement>('[data-game-court]');
+      court?.style.setProperty('--player-x', String(this.playerX));
+      court?.style.setProperty('--machine-x', String(this.machineX));
+      court?.style.setProperty('--player-jump', String(this.playerJump));
+      court?.style.setProperty('--machine-jump', String(this.machineJump));
+    }
+
+    private idleBallPoint() {
+      const anchors: Partial<Record<GamePhase, ArenaPoint>> = {
+        'ready-to-serve': { x: this.playerX + 0.08, y: 0.62 },
+        'user-receive-window': { x: this.playerX + 0.02, y: 0.56 },
+        'user-set-window': { x: this.playerX + 0.08, y: 0.42 },
+        'user-attack-window': { x: this.playerX + 0.12, y: 0.28 },
+        'cpu-receive': { x: this.machineX - 0.06, y: 0.56 },
+        'cpu-set': { x: this.machineX - 0.12, y: 0.4 },
+        'cpu-attack': { x: this.machineX - 0.1, y: 0.25 },
+        'rally-result': { x: this.state.winner === 'player' ? 0.74 : 0.24, y: 0.7 },
+      };
+      const anchor = anchors[this.state.phase] ?? { x: 0.5, y: 0.5 };
+      const bob = this.reducedMotion.matches ? 0 : Math.sin(this.arenaClock * 0.004) * 0.018;
+      return { ...anchor, x: Math.max(0.06, Math.min(0.94, anchor.x)), y: anchor.y + bob };
+    }
+
+    private setBallVisual(x: number, y: number) {
+      const ball = this.querySelector<HTMLElement>('[data-game-ball]');
+      const shadow = this.querySelector<HTMLElement>('[data-game-ball-shadow]');
+      if (!ball || !shadow) return;
+      const scale = getArenaDepthScale(y);
+      ball.style.left = `${Math.max(0.04, Math.min(0.96, x)) * 100}%`;
+      ball.style.top = `${Math.max(0.08, Math.min(0.86, y)) * 100}%`;
+      ball.style.transform = `translate(-50%, -50%) scale(${scale})`;
+      ball.style.zIndex = String(3 + Math.round(y * 4));
+      shadow.style.left = ball.style.left;
+      shadow.style.top = `${Math.min(84, Math.max(58, y * 100 + 17))}%`;
+      shadow.style.transform = `translate(-50%, -50%) scale(${0.72 + scale * 0.35})`;
+    }
+
+    private readBallIndex() {
+      try {
+        const value = Number(window.sessionStorage.getItem('vraj-volleyball-game-ball'));
+        return Number.isFinite(value) ? value : 0;
+      } catch {
+        return 0;
+      }
+    }
+
+    private readSeed() {
+      try {
+        const value = Number(window.sessionStorage.getItem('vraj-volleyball-arena-seed'));
+        if (Number.isFinite(value)) return value;
+        const seed = Date.now() >>> 0;
+        window.sessionStorage.setItem('vraj-volleyball-arena-seed', String(seed));
+        return seed;
+      } catch {
+        return 0x51a7c0de;
+      }
+    }
+
+    private schedule(callback: () => void, delay: number) {
+      const timer = window.setTimeout(() => {
+        this.timers.delete(timer);
+        callback();
+      }, delay);
+      this.timers.add(timer);
+    }
+
+    private clearTimers() {
+      this.timers.forEach((timer) => window.clearTimeout(timer));
+      this.timers.clear();
+      this.busy = false;
+    }
+  }
+
+  if (!customElements.get('volleyball-game-host')) {
+    customElements.define('volleyball-game-host', VolleyballGame);
+  }
+</script>
+
+<style>
+  :global(html.volleyball-open),
+  :global(body[data-volleyball-active]) {
+    overflow: hidden;
+  }
+
+  :global(body[data-volleyball-active] > site-header),
+  :global(body[data-volleyball-active] > footer),
+  :global(body[data-volleyball-active] > main > *:not(volleyball-game-host)) {
+    pointer-events: none;
+    user-select: none;
+  }
+
+  .volleyball-game-host {
+    position: relative;
+    z-index: 2000;
+  }
+
+  .volleyball-game {
+    width: min(94vw, 92rem);
+    max-width: none;
+    height: min(92vh, 58rem);
+    max-height: none;
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid rgba(243, 239, 230, 0.22);
+    border-radius: 1.5rem;
+    background: var(--ink);
+    color: var(--paper);
+    box-shadow: 0 2rem 8rem rgba(0, 0, 0, 0.62);
+  }
+
+  .volleyball-game::backdrop {
+    background: rgba(3, 8, 14, 0.78);
+    backdrop-filter: blur(0.4rem);
+  }
+
+  .game-shell {
+    display: flex;
+    height: 100%;
+    flex-direction: column;
+  }
+
+  .game-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1.4rem clamp(1.25rem, 3vw, 2.5rem);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .game-header h2 {
+    margin: 0.35rem 0 0;
+    font-size: clamp(1.8rem, 3vw, 3rem);
+  }
+  .game-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  .game-close,
+  .game-pause,
+  .game-browse,
+  .game-full-link {
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--muted-strong);
+    cursor: pointer;
+    text-decoration: none;
+  }
+  .game-full-link {
+    padding: 0.55rem 0.75rem;
+    font-family: var(--font-mono);
+    font-size: 0.58rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+  .game-full-link:hover,
+  .game-full-link:focus-visible {
+    border-color: var(--yellow);
+    color: var(--yellow);
+  }
+  .game-close {
+    width: 2.8rem;
+    height: 2.8rem;
+    font-size: 1.8rem;
+    line-height: 1;
+  }
+  .game-pause,
+  .game-browse {
+    padding: 0.62rem 0.9rem;
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .game-close:hover,
+  .game-pause:hover,
+  .game-browse:hover {
+    border-color: var(--yellow);
+    color: var(--paper);
+  }
+
+  .game-layout {
+    display: grid;
+    min-height: 0;
+    flex: 1;
+    grid-template-columns: minmax(12rem, 0.28fr) minmax(0, 1fr);
+  }
+  .game-progression {
+    padding: clamp(1.25rem, 3vw, 2.5rem);
+    border-right: 1px solid var(--line);
+  }
+  .game-progression-intro {
+    max-width: 16rem;
+    margin: 0.9rem 0 2rem;
+    color: var(--muted);
+    font-size: 0.82rem;
+  }
+  .game-progression ol {
+    display: grid;
+    gap: 0.8rem;
+    margin: 0 0 2rem;
+    padding: 0;
+    list-style: none;
+  }
+  .game-progression li {
+    display: grid;
+    grid-template-columns: 2rem 1fr;
+    gap: 0.6rem;
+    padding: 0.7rem 0;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    opacity: 0.48;
+    transition:
+      opacity 220ms ease,
+      color 220ms ease;
+  }
+  .game-progression li[data-unlocked] {
+    color: var(--paper);
+    opacity: 1;
+  }
+  .game-progression li > span {
+    color: var(--yellow);
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+  }
+  .game-progression strong,
+  .game-progression small {
+    display: block;
+  }
+  .game-progression strong {
+    font-size: 0.82rem;
+  }
+  .game-progression small {
+    margin-top: 0.15rem;
+    color: var(--muted);
+    font-size: 0.68rem;
+  }
+  .game-browse {
+    width: 100%;
+  }
+
+  .game-main {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    padding: clamp(1rem, 3vw, 2.5rem);
+  }
+  .game-scoreboard {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    align-self: center;
+    padding: 0.7rem 1rem;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    background: rgba(19, 34, 49, 0.82);
+    transition:
+      transform 380ms var(--ease-out),
+      opacity 380ms ease;
+  }
+  .game-scoreboard.is-revealing {
+    animation: scoreboard-float 900ms var(--ease-out) both;
+  }
+  .game-scoreboard > div {
+    display: flex;
+    align-items: baseline;
+    gap: 0.45rem;
+  }
+  .score-label,
+  .score-rally {
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 0.55rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .game-scoreboard strong {
+    color: var(--yellow);
+    font-family: var(--font-display);
+    font-size: 1.45rem;
+    line-height: 1;
+  }
+  .score-divider {
+    color: var(--line-strong);
+  }
+  .score-rally {
+    margin-left: 0.35rem;
+  }
+
+  .game-court {
+    --player-lane: 1;
+    --player-x: 0.2;
+    --machine-x: 0.8;
+    --player-jump: 0;
+    --machine-jump: 0;
+    position: relative;
+    min-height: 17rem;
+    flex: 1;
+    margin: 1rem 0;
+    overflow: hidden;
+    border: 1px solid rgba(243, 239, 230, 0.22);
+    border-radius: 1rem;
+    perspective: 900px;
+    background:
+      radial-gradient(circle at 50% 20%, rgba(78, 139, 255, 0.16), transparent 38%),
+      linear-gradient(180deg, #132a3d 0%, #0b1a28 48%, #07111b 100%);
+  }
+  .arena-canvas {
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  .game-court::before,
+  .game-court::after {
+    position: absolute;
+    top: 12%;
+    bottom: 12%;
+    width: 38%;
+    border: 1px solid rgba(243, 239, 230, 0.19);
+    content: '';
+  }
+  .game-court::before {
+    left: 5%;
+    border-right: 0;
+  }
+  .game-court::after {
+    right: 5%;
+    border-left: 0;
+  }
+  .court-floor {
+    position: absolute;
+    z-index: 0;
+    top: 20%;
+    right: 6%;
+    bottom: 7%;
+    left: 6%;
+    transform: rotateX(42deg) translateY(8%);
+    transform-origin: 50% 100%;
+    border: 1px solid rgba(243, 239, 230, 0.18);
+    background: linear-gradient(180deg, rgba(78, 139, 255, 0.08), rgba(246, 211, 101, 0.06));
+    box-shadow: 0 3rem 4rem rgba(0, 0, 0, 0.35);
+  }
+  .court-floor i {
+    position: absolute;
+    inset-inline: 0;
+    height: 1px;
+    background: rgba(243, 239, 230, 0.14);
+  }
+  .court-floor i:nth-child(1) {
+    top: 18%;
+  }
+  .court-floor i:nth-child(2) {
+    top: 36%;
+  }
+  .court-floor i:nth-child(3) {
+    top: 54%;
+  }
+  .court-floor i:nth-child(4) {
+    top: 72%;
+  }
+  .court-floor i:nth-child(5) {
+    top: 88%;
+  }
+  .court-backline {
+    position: absolute;
+    top: 12%;
+    bottom: 12%;
+    width: 1px;
+    background: var(--yellow);
+    opacity: 0.68;
+  }
+  .court-backline--left {
+    left: 5%;
+  }
+  .court-backline--right {
+    right: 5%;
+  }
+  .court-net {
+    position: absolute;
+    top: 10%;
+    bottom: 10%;
+    left: 50%;
+    width: 0.25rem;
+    transform: translateX(-50%);
+    background: repeating-linear-gradient(
+      to bottom,
+      var(--paper) 0 0.3rem,
+      transparent 0.3rem 0.65rem
+    );
+    opacity: 0.55;
+  }
+  .court-net::before,
+  .court-net::after {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 0.08rem;
+    background: var(--paper);
+    content: '';
+  }
+  .court-net::before {
+    left: -0.45rem;
+  }
+  .court-net::after {
+    right: -0.45rem;
+  }
+  .court-player {
+    position: absolute;
+    z-index: 2;
+    bottom: 19%;
+    width: 3.4rem;
+    height: 6rem;
+    left: calc(var(--player-x) * 100%);
+    transform: translateX(-50%) translateY(calc(var(--player-jump) * -8rem));
+    transform-origin: 50% 100%;
+  }
+  .court-player--user {
+    color: var(--yellow);
+  }
+  .court-player--machine {
+    left: calc(var(--machine-x) * 100%);
+    transform: translateX(-50%) translateY(calc(var(--machine-jump) * -8rem));
+    color: var(--blue-soft);
+  }
+  .player-head {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 1.35rem;
+    height: 1.35rem;
+    transform: translateX(-50%);
+    border: 2px solid currentColor;
+    border-radius: 50%;
+  }
+  .player-body {
+    position: absolute;
+    top: 1.45rem;
+    left: 50%;
+    width: 1.6rem;
+    height: 3.15rem;
+    transform: translateX(-50%);
+    border: 2px solid currentColor;
+    border-radius: 1rem 1rem 0.5rem 0.5rem;
+  }
+  .player-arm {
+    position: absolute;
+    top: 2.8rem;
+    left: 0.35rem;
+    width: 2.7rem;
+    height: 0.14rem;
+    transform: rotate(-18deg);
+    transform-origin: left;
+    background: currentColor;
+    box-shadow: 0 1.2rem 0 currentColor;
+  }
+  .game-ball {
+    position: absolute;
+    z-index: 3;
+    top: 50%;
+    left: 25%;
+    width: clamp(2.4rem, 6vw, 4.2rem);
+    aspect-ratio: 1;
+    transform: translate(-50%, -50%);
+    filter: drop-shadow(0 0.8rem 0.8rem rgba(0, 0, 0, 0.35));
+    animation: none !important;
+    will-change: left, top, transform;
+  }
+  .game-ball img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+  .game-ball img[hidden] {
+    display: none;
+  }
+  .game-ball-shadow {
+    position: absolute;
+    z-index: 1;
+    top: 66%;
+    left: 25%;
+    width: clamp(2rem, 5vw, 3.7rem);
+    height: 0.8rem;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.42);
+    filter: blur(0.35rem);
+    opacity: 0.7;
+  }
+  .game-court[data-motion='player-serve'] .game-ball {
+    animation: game-serve 420ms var(--ease-out) both;
+  }
+  .game-court[data-motion='player-receive'] .game-ball {
+    animation: game-pass 320ms var(--ease-out) both;
+  }
+  .game-court[data-motion='player-set'] .game-ball {
+    animation: game-set 360ms var(--ease-out) both;
+  }
+  .game-court[data-motion='player-attack'] .game-ball {
+    animation: game-attack 420ms var(--ease-out) both;
+  }
+  .game-court[data-motion^='machine-'] .game-ball {
+    animation: game-return 500ms var(--ease-out) both;
+  }
+  .game-court[data-motion='player-attack'] .game-ball-shadow,
+  .game-court[data-motion='machine-attack'] .game-ball-shadow {
+    animation: shadow-pulse 420ms ease-out both;
+  }
+  .court-mark {
+    position: absolute;
+    bottom: 14%;
+    width: 4rem;
+    height: 1px;
+    background: var(--paper);
+    opacity: 0.35;
+  }
+  .court-mark--left {
+    left: 15%;
+    transform: rotate(-10deg);
+  }
+  .court-mark--right {
+    right: 15%;
+    transform: rotate(10deg);
+  }
+  .game-callout {
+    position: absolute;
+    z-index: 5;
+    top: 14%;
+    left: 50%;
+    margin: 0;
+    color: var(--yellow);
+    font-family: var(--font-mono);
+    font-size: clamp(0.65rem, 1.5vw, 0.85rem);
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    opacity: 0;
+    pointer-events: none;
+    text-transform: uppercase;
+    transform: translate(-50%, 0.5rem);
+  }
+  .game-callout[data-visible] {
+    animation: callout-rise 900ms var(--ease-out) both;
+  }
+  .game-lane-controls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.8rem;
+    margin-top: 0.75rem;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 0.58rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .game-lane-controls button {
+    width: 2.2rem;
+    height: 2.2rem;
+    border: 1px solid var(--line-strong);
+    border-radius: 50%;
+    background: transparent;
+    color: var(--paper);
+    cursor: pointer;
+  }
+  .game-lane-controls button:hover {
+    border-color: var(--yellow);
+    color: var(--yellow);
+  }
+
+  .game-status-block {
+    min-height: 4.5rem;
+    text-align: center;
+  }
+  .game-phase {
+    margin: 0;
+    color: var(--yellow);
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .game-status {
+    max-width: 38rem;
+    margin: 0.45rem auto 0;
+    color: var(--muted-strong);
+    font-size: 0.9rem;
+  }
+  .game-controls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+  .game-action {
+    min-width: 8rem;
+  }
+  .game-window {
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 0.58rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .game-input-hints {
+    display: flex;
+    justify-content: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    margin-top: 0.75rem;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 0.58rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+  .game-input-hints kbd {
+    display: inline-grid;
+    min-width: 1.35rem;
+    min-height: 1.35rem;
+    place-items: center;
+    margin-right: 0.2rem;
+    border: 1px solid var(--line-strong);
+    border-radius: 0.3rem;
+    color: var(--paper);
+    font: inherit;
+  }
+
+  @keyframes game-serve {
+    0% {
+      transform: translate(-50%, -50%) scale(0.8);
+    }
+    100% {
+      transform: translate(290%, -115%) scale(0.95);
+    }
+  }
+  @keyframes game-pass {
+    0% {
+      transform: translate(-50%, -50%);
+    }
+    100% {
+      transform: translate(100%, 35%) scale(0.9);
+    }
+  }
+  @keyframes game-set {
+    0% {
+      transform: translate(-50%, 45%) scale(0.88);
+    }
+    100% {
+      transform: translate(210%, -105%) scale(0.86);
+    }
+  }
+  @keyframes game-attack {
+    0% {
+      transform: translate(-50%, -65%) scale(0.86);
+    }
+    100% {
+      transform: translate(570%, 95%) scale(0.75);
+    }
+  }
+  @keyframes game-return {
+    0% {
+      transform: translate(550%, 80%) scale(0.75);
+    }
+    100% {
+      transform: translate(-50%, -50%) scale(0.92);
+    }
+  }
+  @keyframes shadow-pulse {
+    0%,
+    100% {
+      transform: translate(-50%, -50%) scale(1);
+      opacity: 0.7;
+    }
+    50% {
+      transform: translate(-50%, -50%) scale(0.58);
+      opacity: 0.28;
+    }
+  }
+  @keyframes scoreboard-float {
+    0% {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+    18% {
+      opacity: 1;
+      transform: translateY(-0.25rem) scale(1.04);
+    }
+    72% {
+      opacity: 0.72;
+      transform: translateY(-0.65rem) scale(1.02);
+    }
+    100% {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+  @keyframes callout-rise {
+    0% {
+      opacity: 0;
+      transform: translate(-50%, 0.5rem);
+    }
+    18%,
+    68% {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+    100% {
+      opacity: 0;
+      transform: translate(-50%, -0.5rem);
+    }
+  }
+
+  @media (max-width: 58rem) {
+    .volleyball-game {
+      width: 96vw;
+      height: 94vh;
+    }
+    .game-layout {
+      grid-template-columns: 1fr;
+      grid-template-rows: auto 1fr;
+      overflow: auto;
+    }
+    .game-progression {
+      padding: 1rem 1.25rem;
+      border-right: 0;
+      border-bottom: 1px solid var(--line);
+    }
+    .game-progression-intro {
+      display: none;
+    }
+    .game-progression ol {
+      grid-template-columns: repeat(5, 1fr);
+      gap: 0.35rem;
+      margin: 0.8rem 0 0;
+    }
+    .game-progression li {
+      display: block;
+      min-width: 0;
+      padding: 0.45rem 0.25rem;
+      border-top: 0;
+      border-bottom: 1px solid var(--line);
+      text-align: center;
+    }
+    .game-progression li > span {
+      display: block;
+      margin-bottom: 0.25rem;
+    }
+    .game-progression strong {
+      font-size: 0.68rem;
+    }
+    .game-progression small {
+      font-size: 0.55rem;
+    }
+    .game-browse {
+      display: none;
+    }
+  }
+
+  @media (max-width: 35rem) {
+    .volleyball-game {
+      width: 100vw;
+      height: 100dvh;
+      border: 0;
+      border-radius: 0;
+    }
+    .game-header {
+      padding: 1rem;
+    }
+    .game-header h2 {
+      font-size: 1.6rem;
+    }
+    .game-pause {
+      padding: 0.5rem 0.65rem;
+    }
+    .game-close {
+      width: 2.5rem;
+      height: 2.5rem;
+    }
+    .game-main {
+      padding: 1rem;
+    }
+    .game-court {
+      min-height: 18rem;
+      margin-block: 0.75rem;
+    }
+    .court-player--user {
+      left: calc(var(--player-x) * 100%);
+    }
+    .court-player--machine {
+      left: calc(var(--machine-x) * 100%);
+    }
+    .game-status {
+      font-size: 0.8rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .game-progression li,
+    .game-scoreboard {
+      transition: none;
+    }
+    .game-court[data-motion] .game-ball {
+      animation-duration: 1ms;
+    }
+  }
+</style>

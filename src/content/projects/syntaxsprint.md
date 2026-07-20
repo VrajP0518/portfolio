@@ -5,7 +5,7 @@ summary: 'A full-stack developer-practice workspace combining a seven-language c
 description: 'SyntaxSprint brings a Monaco IDE, a twelve-challenge practice library, and a twenty-four-snippet typing trainer into one account-free workspace with local progress and sandboxed remote execution.'
 year: '2026'
 status: 'Deployment-ready'
-featured: true
+featured: false
 private: true
 category: 'Web product · Developer education'
 role: 'Product design & full-stack engineering'
@@ -80,5 +80,5 @@ gallery:
     description: 'Code, settings, completion, submissions, and typing records stay in the current browser.'
     visual: 'detail'
 accent: 'coral'
-order: 4
+order: 99
 ---

@@ -55,6 +55,7 @@ const projectSchema = z.object({
   releaseUrl: linkSchema.default(''),
   repositoryVisibility: z.enum(['public', 'private', 'not published']),
   cover: z.enum(['pulse', 'linelens', 'autodrive', 'syntaxsprint', 'operations', 'generic']),
+  coverImage: z.string().default(''),
   gallery: z.array(
     z.object({
       title: z.string(),

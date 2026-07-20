@@ -1,6 +1,6 @@
 ---
-title: 'Enterprise Operations Platform'
-shortTitle: 'Operations Platform'
+title: 'Operations Platform - METIS'
+shortTitle: 'METIS'
 summary: 'A sanitized view of internal reporting and automation work that turns operational data into dependable, reusable workflows.'
 description: 'This case study groups privacy-safe patterns from internal business software: reporting pages, validation rules, approval workflows, automated workbooks, and operational dashboards.'
 year: '2026'
@@ -68,16 +68,7 @@ liveUrl: ''
 releaseUrl: ''
 repositoryVisibility: 'private'
 cover: 'operations'
-gallery:
-  - title: 'Controlled workflow'
-    description: 'A privacy-safe diagram shows how sources, validation, processing, and outputs connect.'
-    visual: 'flow'
-  - title: 'Validation boundary'
-    description: 'Rules and exceptions are treated as visible product states rather than hidden implementation details.'
-    visual: 'detail'
-  - title: 'Reusable delivery'
-    description: 'Shared reporting components support different operational questions without duplicating the foundation.'
-    visual: 'system'
+gallery: []
 accent: 'slate'
-order: 5
+order: 3
 ---

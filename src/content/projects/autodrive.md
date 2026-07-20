@@ -1,5 +1,5 @@
 ---
-title: 'AutoDrive Intelligence Platform'
+title: 'AutoDrive Intelligence'
 shortTitle: 'AutoDrive'
 summary: 'A full-stack CARLA operations platform for controlling local simulations, recording telemetry, replaying runs, and collecting synchronized datasets.'
 description: 'AutoDrive connects a responsive mission-control interface to a FastAPI service and an optional local CARLA simulator. It records runs and safety events, produces replayable debriefs, and keeps a seeded demo mode separate from live simulation.'
@@ -8,7 +8,7 @@ status: 'Active build'
 featured: true
 private: true
 category: 'Simulation platform · Data tooling'
-role: 'Full-stack developer & product designer'
+role: 'Creator · Full-stack developer · Product Designer'
 responsibilities:
   - 'Designed the Mission Control product surface and reusable dashboard states.'
   - 'Built typed frontend API contracts and FastAPI simulation workflows.'
@@ -69,16 +69,23 @@ liveUrl: ''
 releaseUrl: ''
 repositoryVisibility: 'private'
 cover: 'autodrive'
+coverImage: '/projects/autodrive/cover.webp'
 gallery:
   - title: 'Three-layer control plane'
     description: 'The interface, operations API, and optional simulator remain distinct so offline states can fail gracefully.'
     visual: 'system'
+    image: '/projects/autodrive/1.webp'
+    imageAlt: 'AutoDrive Intelligence control plane view.'
   - title: 'Run to replay'
     description: 'Vehicle state and safety events become persistent debrief charts and an event timeline.'
     visual: 'flow'
+    image: '/projects/autodrive/2.webp'
+    imageAlt: 'AutoDrive Intelligence run replay view.'
   - title: 'Dataset contract'
     description: 'RGB frames, control and pose labels, and metadata are synchronized for future model work.'
     visual: 'detail'
+    image: '/projects/autodrive/3.webp'
+    imageAlt: 'AutoDrive Intelligence dataset contract view.'
 accent: 'cyan'
-order: 3
+order: 4
 ---

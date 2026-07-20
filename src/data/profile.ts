@@ -3,13 +3,12 @@ import { withBase } from '@/lib/paths';
 export const profile = {
   name: 'Vraj Patel',
   initials: 'VP',
-  role: 'Software Developer & Product Builder',
-  eyebrow: 'Vraj Patel — Software Developer & Product Builder',
+  role: 'Data Analyst & Software Engineer',
+  eyebrow: 'Vraj Patel - Computer Science',
   headline: 'I build software that makes complicated work feel simple.',
   introduction:
     'I design and build polished desktop apps, data products, machine-learning systems, internal tools, and web experiences.',
-  shortBio:
-    'Computer science student and software developer in Toronto, turning unclear workflows into useful, understandable products.',
+  shortBio: 'Computer science student and Data Analyst in Toronto',
   email: 'vrajp0518@gmail.com',
   location: 'Toronto, Canada',
   timezone: 'Eastern Time (ET)',
@@ -32,13 +31,13 @@ export const profileLinks = {
 export const siteMeta = {
   title: `${profile.name} — ${profile.role}`,
   description:
-    'Portfolio of Vraj Patel, a Toronto software developer building desktop applications, web products, machine-learning systems, and operational tools.',
+    'Portfolio of Vraj Patel, a computer science student building desktop applications, web products, machine-learning systems, and operational tools.',
   language: 'en-CA',
   themeColor: '#0a1118',
   keywords: [
     'Vraj Patel',
-    'software developer',
-    'Toronto developer',
+    'software engineer',
+    'data analyst',
     'desktop applications',
     'machine learning',
     'product engineering',

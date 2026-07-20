@@ -9,7 +9,9 @@ import { profile } from '@/data/profile';
 import { projectPath, withBase } from '@/lib/paths';
 
 export async function getStaticPaths() {
-  const projects = (await getCollection('projects')).sort((a, b) => a.data.order - b.data.order);
+  const projects = (await getCollection('projects'))
+    .filter((project) => project.data.featured)
+    .sort((a, b) => a.data.order - b.data.order);
   return projects.map((project, index) => ({
     params: { slug: project.id },
     props: {
@@ -97,7 +99,12 @@ const projectSchema = {
           </div>
         </div>
         <div class="hero-artwork">
-          <ProjectArtwork kind={data.cover} title={data.title} accent={data.accent} />
+          <ProjectArtwork
+            kind={data.cover}
+            title={data.title}
+            accent={data.accent}
+            image={data.coverImage}
+          />
         </div>
       </div>
     </header>
@@ -230,44 +237,47 @@ const projectSchema = {
       </div>
     </section>
 
-    <section class="case-gallery page-section section-line" aria-labelledby="gallery-title">
-      <div class="shell">
-        <div class="case-section-heading case-section-heading--split">
-          <div>
-            <p class="section-index">06 / System views</p><h2 id="gallery-title">
-              Architecture, not theatre.
-            </h2>
+    {
+      data.gallery.length > 0 && (
+        <section class="case-gallery page-section section-line" aria-labelledby="gallery-title">
+          <div class="shell">
+            <div class="case-section-heading case-section-heading--split">
+              <div>
+                <>
+                  <p class="section-index">06 / System views</p>
+                  <h2 id="gallery-title">Architecture, not theatre.</h2>
+                </>
+              </div>
+              <p>
+                Verified screenshots appear when available; clearly labelled conceptual diagrams
+                explain the rest without pretending to be captured interfaces.
+              </p>
+            </div>
+            <div class="diagram-grid">
+              {data.gallery.map((item, galleryIndex) =>
+                item.image ? (
+                  <ProjectScreenshot
+                    src={item.image}
+                    alt={item.imageAlt}
+                    title={item.title}
+                    description={item.description}
+                    index={galleryIndex}
+                  />
+                ) : (
+                  <CaseStudyDiagram
+                    visual={item.visual}
+                    title={item.title}
+                    description={item.description}
+                    accent={data.accent}
+                    index={galleryIndex}
+                  />
+                ),
+              )}
+            </div>
           </div>
-          <p>
-            Verified screenshots appear when available; clearly labelled conceptual diagrams explain
-            the rest without pretending to be captured interfaces.
-          </p>
-        </div>
-        <div class="diagram-grid">
-          {
-            data.gallery.map((item, galleryIndex) =>
-              item.image ? (
-                <ProjectScreenshot
-                  src={item.image}
-                  alt={item.imageAlt}
-                  title={item.title}
-                  description={item.description}
-                  index={galleryIndex}
-                />
-              ) : (
-                <CaseStudyDiagram
-                  visual={item.visual}
-                  title={item.title}
-                  description={item.description}
-                  accent={data.accent}
-                  index={galleryIndex}
-                />
-              ),
-            )
-          }
-        </div>
-      </div>
-    </section>
+        </section>
+      )
+    }
 
     <section class="case-outcome page-section section-line" aria-labelledby="outcome-title">
       <div class="case-shell shell">
@@ -489,8 +499,10 @@ const projectSchema = {
   .privacy-note {
     margin-block: 2rem;
     padding: 1.25rem;
+    border: 1px solid var(--case-accent);
     border: 1px solid color-mix(in srgb, var(--case-accent) 36%, transparent);
     border-left: 3px solid var(--case-accent);
+    background: rgba(255, 255, 255, 0.04);
     background: color-mix(in srgb, var(--case-accent) 6%, transparent);
   }
 

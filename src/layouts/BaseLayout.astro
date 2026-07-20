@@ -1,6 +1,7 @@
 ---
 import Header from '@/components/Header.astro';
 import Footer from '@/components/Footer.astro';
+import VolleyballArena from '@/components/VolleyballArena.astro';
 import { absoluteUrl } from '@/lib/paths';
 import { profile, siteMeta } from '@/data/profile';
 import '@/styles/global.css';
@@ -9,9 +10,11 @@ interface Props {
   title?: string;
   description?: string;
   image?: string;
-  activePage?: 'home' | 'work' | 'about' | 'experience' | 'contact';
+  activePage?: 'home' | 'work' | 'about' | 'experience' | 'contact' | 'scout';
   noindex?: boolean;
   pageType?: 'website' | 'article';
+  showSiteChrome?: boolean;
+  includeVolleyballArena?: boolean;
 }
 
 const {
@@ -21,6 +24,8 @@ const {
   activePage = 'home',
   noindex = false,
   pageType = 'website',
+  showSiteChrome = true,
+  includeVolleyballArena = true,
 } = Astro.props;
 
 const canonical = new URL(Astro.url.pathname, Astro.site ?? Astro.url.origin);
@@ -78,10 +83,11 @@ const websiteSchema = {
   </head>
   <body>
     <a class="skip-link" href="#main-content">Skip to main content</a>
-    <Header activePage={activePage} />
+    {showSiteChrome && <Header activePage={activePage} />}
     <main id="main-content">
       <slot />
     </main>
-    <Footer />
+    {showSiteChrome && <Footer />}
+    {includeVolleyballArena && <VolleyballArena />}
   </body>
 </html>

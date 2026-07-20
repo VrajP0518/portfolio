@@ -25,6 +25,10 @@ const externalLinks = [
     `project-feature--${data.accent}`,
     { 'project-feature--reverse': index % 2 === 1, 'project-feature--wide': index === 2 },
   ]}
+  data-project-card
+  data-project-id={project.id}
+  data-project-title={data.shortTitle}
+  data-project-route={projectPath(project.id)}
   data-serve-stop={index > 0 ? true : undefined}
   data-serve-label={index > 0 ? data.shortTitle : undefined}
 >
@@ -33,7 +37,12 @@ const externalLinks = [
     href={projectPath(project.id)}
     aria-label={`Read the ${data.title} case study`}
   >
-    <ProjectArtwork kind={data.cover} title={data.title} accent={data.accent} />
+    <ProjectArtwork
+      kind={data.cover}
+      title={data.title}
+      accent={data.accent}
+      image={data.coverImage}
+    />
   </a>
 
   <div class="project-copy">
@@ -101,6 +110,15 @@ const externalLinks = [
   }
   .project-feature--slate {
     --project-accent: var(--muted);
+  }
+
+  .project-feature.rally-project-target {
+    outline: 2px solid var(--yellow);
+    outline-offset: 0.6rem;
+  }
+
+  .project-feature.rally-project-hit {
+    animation: rally-project-hit 320ms ease-out both;
   }
 
   .project-feature--reverse {
@@ -273,6 +291,24 @@ const externalLinks = [
     .project-meta div {
       grid-template-columns: 1fr;
       gap: 0.25rem;
+    }
+  }
+
+  @keyframes rally-project-hit {
+    0%,
+    100% {
+      filter: none;
+      transform: translateX(0);
+    }
+    45% {
+      filter: brightness(1.13);
+      transform: translateX(0.35rem);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .project-feature.rally-project-hit {
+      animation: none;
     }
   }
 </style>

@@ -1,0 +1,17 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PixelVolleyballGame from '@/components/PixelVolleyballGame.astro';
+
+const title = 'Court//Break — Pixel Volleyball';
+const description = 'Play Vraj Patel’s original pixel-art beach volleyball portfolio game.';
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  activePage="home"
+  showSiteChrome={false}
+  includeVolleyballArena={false}
+>
+  <PixelVolleyballGame />
+</BaseLayout>

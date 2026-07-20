@@ -3,4 +3,5 @@ export const navigation = [
   { label: 'About', href: '/about', section: 'about' },
   { label: 'Experience', href: '/about#experience', section: 'experience' },
   { label: 'Contact', href: '/contact', section: 'contact' },
+  { label: 'Scout Mode', href: '/scout', section: 'scout' },
 ] as const;

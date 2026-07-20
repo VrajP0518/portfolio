@@ -54,5 +54,5 @@ export const education = {
   credential: 'Bachelor of Science in Computer Science, Co-op',
   dateRange: 'Expected Apr 2028',
   detail:
-    'Coursework includes data structures, software engineering, databases, and operating systems.',
+    'Coursework includes: data structures, software engineering, database ogranization, operating systems, machine learning, and artificial intelligence.',
 } as const;

@@ -25,6 +25,58 @@ test('selected-work CTA and case-study route work', async ({ page }) => {
   await expect(page.getByText('Public-safe case study.')).toBeVisible();
 });
 
+test('Scout Mode is shareable, filterable, and comparable', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Scout Mode' }).first().click();
+  await expect(page).toHaveURL(/\/scout\/?$/);
+  await expect(page.locator('.scout-page')).toHaveAttribute('data-scout-ready', 'true');
+  await expect(page.getByRole('heading', { name: 'A quick read on how I build.' })).toBeVisible();
+
+  const python = page.getByRole('button', { name: 'Python', exact: true });
+  const machineLearning = page.getByRole('button', { name: 'Machine learning', exact: true });
+  await python.click();
+  await expect(page).toHaveURL(/skills=python/);
+  await machineLearning.click();
+  await expect(page).toHaveURL(/skills=machine-learning%2Cpython|skills=python%2Cmachine-learning/);
+  await expect(page.locator('[data-filter-status]')).toContainText('projects shown');
+
+  await page.getByRole('button', { name: 'Reset filters' }).click();
+  await expect(page).not.toHaveURL(/skills=/);
+  await page.goBack();
+  await expect(python).toHaveAttribute('aria-pressed', 'true');
+  await page.goForward();
+  await expect(python).toHaveAttribute('aria-pressed', 'false');
+
+  const compare = page.locator('[data-compare-toggle]');
+  await compare.nth(0).click();
+  await compare.nth(1).click();
+  await compare.nth(2).click();
+  await expect(page.locator('[data-comparison-status]')).toContainText('up to two');
+  await expect(page.locator('[data-comparison-grid] .comparison-card')).toHaveCount(2);
+});
+
+test('Scout Mode works directly and remains usable on mobile', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto('/scout?skills=tauri-rust');
+  await expect(page.getByRole('heading', { name: 'A quick read on how I build.' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Rust / Tauri', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(page.getByRole('link', { name: 'View résumé' }).first()).toBeVisible();
+  await expect(page.getByRole('link', { name: 'LinkedIn' }).first()).toBeVisible();
+
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(1);
+
+  const menu = page.locator('.menu-toggle');
+  await menu.click();
+  await expect(page.getByRole('navigation', { name: 'Mobile navigation' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Scout Mode' })).toBeVisible();
+});
+
 test('mobile menu is keyboard-operable and the page has no horizontal overflow', async ({
   page,
 }) => {
@@ -64,37 +116,66 @@ test('reduced-motion mode exposes content without animation', async ({ page }) =
   await expect(
     page.getByRole('heading', { name: 'Products built from the problem out.' }),
   ).toBeVisible();
-
-  const ball = page.getByRole('button', { name: /Interactive volleyball/i });
-  const firstVariant = await ball.getAttribute('data-ball-index');
-  await ball.click();
-  await expect(page.locator('#work')).toBeInViewport();
-  await expect(ball).not.toHaveAttribute('data-ball-index', firstVariant!);
-  await expect(page.locator('[data-rally-label]')).toContainText('Rally received');
+  await page.getByRole('button', { name: 'Play Volleyball' }).last().click();
+  await expect(page.locator('[data-volleyball-dialog]')).toBeVisible();
+  await expect(page.locator('[data-game-action]')).toHaveText('Serve');
 });
 
-test('a circular gesture launches a spin serve deeper into the page', async ({ page }) => {
+test('the overlay supports a complete rally and score changes', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
+  await page.getByRole('button', { name: 'Play Volleyball' }).last().click();
+  const game = page.locator('[data-volleyball-dialog]');
+  const action = game.locator('[data-game-action]');
+  await action.click();
+  await expect(action).toHaveText('Pass');
+  await action.click();
+  await expect(action).toHaveText('Set');
+  await action.click();
+  await expect(action).toHaveText('Attack');
+  await action.click();
+  await expect(action).toHaveText('Pass');
+  await action.click();
+  await expect(game.locator('[data-game-phase]')).toContainText('Point to machine');
+  await expect(game.locator('[data-machine-score]')).toHaveText('1');
+  await action.click();
+  await expect(action).toHaveText('Serve');
+  await action.click();
+  await expect(action).toHaveText('Pass');
+  await action.click();
+  await expect(action).toHaveText('Set');
+  await action.click();
+  await expect(action).toHaveText('Attack');
+  await action.click();
+  await expect(game.locator('[data-game-phase]')).toContainText('Point won');
+  await expect(game.locator('[data-player-score]')).toHaveText('1');
+});
 
-  const ball = page.getByRole('button', { name: /Interactive volleyball/i });
-  const bounds = await ball.boundingBox();
-  expect(bounds).not.toBeNull();
-  const centerX = bounds!.x + bounds!.width / 2;
-  const centerY = bounds!.y + bounds!.height / 2;
-  const radius = bounds!.width * 0.36;
+test('the game traps background interaction and restores focus on close', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const trigger = page.getByRole('button', { name: 'Play Volleyball' }).last();
+  await trigger.focus();
+  await trigger.click();
+  await expect(page.locator('[data-volleyball-dialog]')).toBeVisible();
+  await expect(page.locator('#main-content')).toHaveAttribute('inert', '');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('[data-volleyball-dialog]')).toBeHidden();
+  await expect(trigger).toBeFocused();
+});
 
-  await page.mouse.move(centerX + radius, centerY);
-  await page.mouse.down();
-  for (let step = 1; step <= 96; step += 1) {
-    const angle = (step / 48) * Math.PI * 2;
-    await page.mouse.move(centerX + Math.cos(angle) * radius, centerY + Math.sin(angle) * radius);
-  }
-  await page.mouse.up();
-
-  await expect(page.locator('[data-serve-status]')).toContainText('Spin serve');
-  const workTop = await page
-    .locator('#work')
-    .evaluate((element) => (element as HTMLElement).offsetTop);
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(workTop + 200);
+test('the volleyball overlay fits a mobile viewport', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Play Volleyball' }).last().click();
+  await expect(page.locator('[data-volleyball-dialog]')).toBeVisible();
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(1);
+  await expect(page.locator('[data-game-action]')).toBeVisible();
+  await expect(page.locator('[data-game-ball] img:not([hidden])')).toHaveAttribute(
+    'src',
+    /transparent/,
+  );
 });

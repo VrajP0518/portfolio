@@ -5,7 +5,7 @@ import { profile, profileLinks } from '@/data/profile';
 import { withBase } from '@/lib/paths';
 
 interface Props {
-  activePage?: 'home' | 'work' | 'about' | 'experience' | 'contact';
+  activePage?: 'home' | 'work' | 'about' | 'experience' | 'contact' | 'scout';
 }
 
 const { activePage = 'home' } = Astro.props;
@@ -44,6 +44,9 @@ const { activePage = 'home' } = Astro.props;
     </nav>
 
     <div class="header-actions">
+      <button class="play-volleyball-link" type="button" data-volleyball-open>
+        Play Volleyball
+      </button>
       <a class="resume-link" href={profileLinks.resume} target="_blank" rel="noreferrer">
         Résumé <Icon name="arrow" size={14} />
       </a>
@@ -75,8 +78,14 @@ const { activePage = 'home' } = Astro.props;
           ))
         }
         <li>
+          <button class="mobile-game-link" type="button" data-volleyball-open>
+            <span>{String(navigation.length + 1).padStart(2, '0')}</span>
+            Play Volleyball
+          </button>
+        </li>
+        <li>
           <a href={profileLinks.resume} target="_blank" rel="noreferrer">
-            <span>05</span>
+            <span>{String(navigation.length + 2).padStart(2, '0')}</span>
             Résumé
           </a>
         </li>
@@ -112,7 +121,7 @@ const { activePage = 'home' } = Astro.props;
         setOpen(toggle.getAttribute('aria-expanded') !== 'true'),
       );
       panel.addEventListener('click', (event) => {
-        if ((event.target as Element).closest('a')) setOpen(false);
+        if ((event.target as Element).closest('a, [data-volleyball-open]')) setOpen(false);
       });
       window.addEventListener('keydown', (event) => {
         if (event.key === 'Escape' && toggle.getAttribute('aria-expanded') === 'true') {
@@ -155,7 +164,9 @@ const { activePage = 'home' } = Astro.props;
     top: 0;
     display: block;
     border-bottom: 1px solid var(--line);
+    background: rgba(7, 17, 27, 0.88);
     background: color-mix(in srgb, var(--ink) 88%, transparent);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
     backdrop-filter: blur(18px) saturate(140%);
   }
 
@@ -259,6 +270,30 @@ const { activePage = 'home' } = Astro.props;
     gap: 0.5rem;
   }
 
+  .play-volleyball-link,
+  .mobile-game-link {
+    border: 0;
+    background: transparent;
+    color: var(--muted-strong);
+    cursor: pointer;
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .play-volleyball-link {
+    min-height: 2.75rem;
+    padding: 0.5rem 0.7rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+  }
+
+  .play-volleyball-link:hover,
+  .mobile-game-link:hover {
+    color: var(--yellow);
+  }
+
   .resume-link {
     display: inline-flex;
     min-height: 2.75rem;
@@ -296,6 +331,7 @@ const { activePage = 'home' } = Astro.props;
     position: fixed;
     z-index: -1;
     inset: 4.75rem 0 0;
+    min-height: calc(100vh - 4.75rem);
     min-height: calc(100dvh - 4.75rem);
     padding-block: 2.5rem;
     background: var(--ink);
@@ -326,6 +362,20 @@ const { activePage = 'home' } = Astro.props;
     text-decoration: none;
   }
 
+  .mobile-game-link {
+    display: flex;
+    width: 100%;
+    min-height: 4.5rem;
+    align-items: center;
+    gap: 1rem;
+    padding: 0;
+    font-family: var(--font-display);
+    font-size: clamp(1.25rem, 4vw, 1.8rem);
+    letter-spacing: -0.04em;
+    text-align: left;
+    text-transform: none;
+  }
+
   .mobile-panel li span {
     color: var(--yellow);
     font-family: var(--font-mono);
@@ -354,7 +404,8 @@ const { activePage = 'home' } = Astro.props;
     }
 
     .desktop-nav,
-    .resume-link {
+    .resume-link,
+    .play-volleyball-link {
       display: none;
     }
 

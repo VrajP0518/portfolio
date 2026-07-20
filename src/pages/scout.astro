@@ -1,0 +1,1302 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Icon from '@/components/Icon.astro';
+import { experience } from '@/data/experience';
+import { profile, profileLinks } from '@/data/profile';
+import {
+  filterScoutProjects,
+  getProjectFilterKeys,
+  getScoutFilters,
+  getScoutHighlights,
+  getScoutPlatform,
+  getScoutStrengths,
+  getTechnologyFootprint,
+  parseScoutSkills,
+} from '@/lib/scoutMode';
+import { projectPath, withBase } from '@/lib/paths';
+
+const projects = (await getCollection('projects'))
+  .filter((project) => project.data.featured)
+  .sort((a, b) => a.data.order - b.data.order);
+const filters = getScoutFilters(projects);
+const initialSkills = parseScoutSkills(Astro.url.search, filters);
+const visibleInitialProjects = filterScoutProjects(projects, initialSkills, filters);
+const strengths = getScoutStrengths(projects);
+const footprint = getTechnologyFootprint(projects);
+const availability = profile.availability || 'Availability not specified in profile configuration.';
+const scoutDescription =
+  'A fast overview of Vraj Patel’s software projects, technical strengths, experience, and contact information.';
+---
+
+<BaseLayout
+  title="Vraj Patel — Recruiter Scout Mode"
+  description={scoutDescription}
+  activePage="scout"
+>
+  <div class="scout-page">
+    <section class="scout-hero court-corner" aria-labelledby="scout-title">
+      <div class="shell scout-hero-grid">
+        <div>
+          <p class="eyebrow">Scout Mode / 60-second overview</p>
+          <h1 class="display-title" id="scout-title">
+            A quick read on<br /><span>how I build.</span>
+          </h1>
+        </div>
+        <div class="scout-identity">
+          <p class="scout-kicker">{profile.name}</p>
+          <p class="scout-role">{profile.role}</p>
+          <p class="lede">
+            I build polished desktop apps, web products, machine-learning systems, and operational
+            tools. My strongest work combines technical implementation, product thinking, data, and
+            practical automation.
+          </p>
+          <div class="scout-facts">
+            <span>{profile.location}</span>
+            <span>{availability}</span>
+          </div>
+          <div class="button-row scout-actions">
+            <a
+              class="button button--primary"
+              href={profileLinks.resume}
+              target="_blank"
+              rel="noreferrer">View résumé <Icon name="arrow" size={16} /></a
+            >
+            <a class="button" href={profileLinks.email}>Email Vraj <Icon name="mail" size={16} /></a
+            >
+          </div>
+          <div class="scout-socials" aria-label="Professional links">
+            <a href={profileLinks.github} target="_blank" rel="noreferrer"
+              >GitHub <Icon name="arrow" size={13} /></a
+            >
+            <a href={profileLinks.linkedin} target="_blank" rel="noreferrer"
+              >LinkedIn <Icon name="arrow" size={13} /></a
+            >
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="scout-section scout-report" id="report" aria-labelledby="report-title">
+      <div class="shell">
+        <div class="scout-section-heading">
+          <p class="section-index">01 / Scouting report</p>
+          <h2 id="report-title">Evidence before adjectives.</h2>
+          <p>Four grounded strengths, each connected to work you can inspect.</p>
+        </div>
+        <div class="strength-grid">
+          {
+            strengths.map((strength, index) => (
+              <article class="strength-card">
+                <span class="scout-number">{String(index + 1).padStart(2, '0')}</span>
+                <h3>{strength.label}</h3>
+                <p>{strength.description}</p>
+                <div class="strength-projects">
+                  {strength.projectIds.map((projectId) => {
+                    const project = projects.find((entry) => entry.id === projectId);
+                    return project ? (
+                      <a href={`#scout-project-${project.id}`}>{project.data.shortTitle}</a>
+                    ) : null;
+                  })}
+                </div>
+              </article>
+            ))
+          }
+        </div>
+      </div>
+    </section>
+
+    <section class="scout-section scout-work" id="selected-work" aria-labelledby="work-title">
+      <div class="shell">
+        <div class="scout-section-heading scout-section-heading--split">
+          <div>
+            <p class="section-index">02 / Selected work</p>
+            <h2 id="work-title">The projects worth opening.</h2>
+          </div>
+          <p>Filter by the capability you need, then compare the two projects that fit best.</p>
+        </div>
+
+        <div class="scout-filter-panel" data-scout-filters>
+          <div class="filter-heading">
+            <div>
+              <p class="meta-label">Find the right project</p>
+              <p class="filter-help">
+                Select one or more capabilities. Results match every selected filter.
+              </p>
+            </div>
+            <button class="text-button" type="button" data-filter-reset hidden>Reset filters</button
+            >
+          </div>
+          <div class="filter-groups">
+            <div class="filter-group">
+              <span class="filter-group-label">Capabilities</span>
+              <div class="filter-list">
+                {
+                  filters
+                    .filter((filter) => filter.kind === 'capability')
+                    .map((filter) => (
+                      <button
+                        class="filter-chip"
+                        type="button"
+                        data-filter-key={filter.key}
+                        aria-pressed="false"
+                      >
+                        {filter.label}
+                      </button>
+                    ))
+                }
+              </div>
+            </div>
+            <div class="filter-group">
+              <span class="filter-group-label">Technology</span>
+              <div class="filter-list">
+                {
+                  filters
+                    .filter((filter) => filter.kind === 'technology')
+                    .map((filter) => (
+                      <button
+                        class="filter-chip"
+                        type="button"
+                        data-filter-key={filter.key}
+                        aria-pressed="false"
+                      >
+                        {filter.label}
+                      </button>
+                    ))
+                }
+              </div>
+            </div>
+          </div>
+          <p class="filter-status" role="status" aria-live="polite" data-filter-status>
+            {visibleInitialProjects.length} of {projects.length} projects shown.
+          </p>
+        </div>
+
+        <div class="project-snapshot-grid" data-project-grid>
+          {
+            projects.map((project, index) => {
+              const { data } = project;
+              const highlights = getScoutHighlights(project);
+              const privateProject = data.private || data.repositoryVisibility !== 'public';
+              return (
+                <article
+                  class="project-snapshot"
+                  id={`scout-project-${project.id}`}
+                  data-project-card
+                  data-project-id={project.id}
+                  data-project-title={data.shortTitle}
+                  data-project-skills={getProjectFilterKeys(project, filters).join(',')}
+                  data-project-role={data.role}
+                  data-project-platform={getScoutPlatform(project)}
+                  data-project-stack={data.technologies.join(', ')}
+                  data-project-focus={data.category}
+                  data-project-delivery={data.solution}
+                  data-project-status={data.status}
+                  data-project-highlights={JSON.stringify(highlights)}
+                  data-project-decisions={JSON.stringify(
+                    data.decisions
+                      .slice(0, 2)
+                      .map((decision) => `${decision.title}: ${decision.detail}`),
+                  )}
+                >
+                  <div class="snapshot-topline">
+                    <span class="scout-number">{String(index + 1).padStart(2, '0')}</span>
+                    <span class="snapshot-status">{data.status}</span>
+                  </div>
+                  <h3>{data.title}</h3>
+                  <p class="snapshot-value">{data.summary}</p>
+                  <p class="snapshot-role">
+                    <strong>Role</strong> {data.role}
+                  </p>
+                  <div class="snapshot-columns">
+                    <div>
+                      <span class="filter-group-label">Implementation highlights</span>
+                      <ul>
+                        {highlights.map((highlight) => (
+                          <li>{highlight}</li>
+                        ))}
+                      </ul>
+                    </div>
+                    <div>
+                      <span class="filter-group-label">Technical areas</span>
+                      <ul class="tag-list" aria-label={`${data.shortTitle} technical areas`}>
+                        {data.technologies.slice(0, 6).map((technology) => (
+                          <li class="tag">{technology}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+                  <div class="snapshot-footer">
+                    <div class="snapshot-links">
+                      <a class="button button--quiet" href={projectPath(project.id)}>
+                        Case study <Icon name="arrow" size={14} />
+                      </a>
+                      {data.githubUrl && (
+                        <a href={data.githubUrl} target="_blank" rel="noreferrer">
+                          GitHub
+                        </a>
+                      )}
+                      {data.releaseUrl && (
+                        <a href={data.releaseUrl} target="_blank" rel="noreferrer">
+                          Release
+                        </a>
+                      )}
+                      {data.liveUrl && (
+                        <a href={data.liveUrl} target="_blank" rel="noreferrer">
+                          Live
+                        </a>
+                      )}
+                    </div>
+                    <button
+                      class="compare-toggle"
+                      type="button"
+                      data-compare-toggle={project.id}
+                      aria-pressed="false"
+                      aria-label={`Add ${data.shortTitle} to comparison`}
+                    >
+                      Compare
+                    </button>
+                  </div>
+                  {privateProject && <span class="privacy-label">Sanitized public overview</span>}
+                </article>
+              );
+            })
+          }
+        </div>
+
+        <div class="scout-empty" data-filter-empty hidden>
+          <h3>No project matches every selected filter.</h3>
+          <p>Try removing one capability or reset the view to browse all featured work.</p>
+          <button class="button" type="button" data-empty-reset>Reset filters</button>
+        </div>
+
+        <section
+          class="comparison-panel"
+          data-comparison-panel
+          hidden
+          aria-labelledby="comparison-title"
+        >
+          <div class="comparison-heading">
+            <div>
+              <p class="section-index">Project comparison</p>
+              <h3 id="comparison-title">Put two approaches side by side.</h3>
+            </div>
+            <p data-comparison-status role="status" aria-live="polite">
+              Select up to two projects.
+            </p>
+          </div>
+          <div class="comparison-grid" data-comparison-grid></div>
+        </section>
+      </div>
+    </section>
+
+    <section
+      class="scout-section scout-footprint"
+      id="technical-footprint"
+      aria-labelledby="footprint-title"
+    >
+      <div class="shell">
+        <div class="scout-section-heading scout-section-heading--split">
+          <div>
+            <p class="section-index">03 / Technical footprint</p>
+            <h2 id="footprint-title">Tools connected to evidence.</h2>
+          </div>
+          <p>Every technology below points back to the projects where it appears.</p>
+        </div>
+        <div class="footprint-grid">
+          {
+            footprint.map((technology) => (
+              <article class="footprint-item">
+                <h3>{technology.label}</h3>
+                <div>
+                  {technology.projectIds.map((projectId) => {
+                    const project = projects.find((entry) => entry.id === projectId);
+                    return project ? (
+                      <a href={`#scout-project-${project.id}`}>{project.data.shortTitle}</a>
+                    ) : null;
+                  })}
+                </div>
+              </article>
+            ))
+          }
+        </div>
+      </div>
+    </section>
+
+    <section
+      class="scout-section scout-experience"
+      id="experience-snapshot"
+      aria-labelledby="experience-title"
+    >
+      <div class="shell">
+        <div class="scout-section-heading scout-section-heading--split">
+          <div>
+            <p class="section-index">04 / Experience</p>
+            <h2 id="experience-title">Ownership beyond the repo.</h2>
+          </div>
+          <a class="text-link" href={withBase('/about#experience')}
+            >Read the full experience <Icon name="arrow" size={14} /></a
+          >
+        </div>
+        <div class="experience-snapshot-grid">
+          {
+            experience.map((entry) => (
+              <article class="experience-snapshot">
+                <p class="meta-label">{entry.dateRange}</p>
+                <h3>{entry.role}</h3>
+                <p class="experience-org">{entry.organization}</p>
+                {entry.confidentiality && <span class="privacy-label">Sanitized overview</span>}
+                <p>{entry.summary}</p>
+                <ul>
+                  {entry.contributions.slice(0, 2).map((contribution) => (
+                    <li>{contribution}</li>
+                  ))}
+                </ul>
+                <ul class="tag-list" aria-label={`${entry.role} working areas`}>
+                  {entry.technologies.map((technology) => (
+                    <li class="tag">{technology}</li>
+                  ))}
+                </ul>
+              </article>
+            ))
+          }
+        </div>
+      </div>
+    </section>
+
+    <section class="scout-cta court-corner" id="scout-contact" aria-labelledby="cta-title">
+      <div class="shell scout-cta-grid">
+        <div>
+          <p class="eyebrow">05 / Contact</p>
+          <h2 id="cta-title">Seen enough?<br /><span>Let’s talk.</span></h2>
+        </div>
+        <div class="scout-cta-actions">
+          <p>Bring a product question, a technical problem, or just a useful first message.</p>
+          <div class="button-row">
+            <a class="button button--primary" href={profileLinks.email}
+              >Email Vraj <Icon name="mail" size={16} /></a
+            >
+            <button class="button" type="button" data-copy-email>Copy email</button>
+          </div>
+          <div class="scout-socials">
+            <a href={profileLinks.linkedin} target="_blank" rel="noreferrer"
+              >LinkedIn <Icon name="arrow" size={13} /></a
+            >
+            <a href={profileLinks.github} target="_blank" rel="noreferrer"
+              >GitHub <Icon name="arrow" size={13} /></a
+            >
+            <a href={profileLinks.resume} target="_blank" rel="noreferrer"
+              >Résumé <Icon name="arrow" size={13} /></a
+            >
+          </div>
+          <div class="scout-return-links">
+            <a href={withBase('/')}>Return to full portfolio</a>
+            <a href={withBase('/#volleyball-label')}>Start the rally</a>
+          </div>
+          <span class="sr-only" role="status" aria-live="polite" data-copy-status></span>
+        </div>
+      </div>
+    </section>
+  </div>
+</BaseLayout>
+
+<script>
+  const root = document.querySelector<HTMLElement>('.scout-page');
+  if (root) {
+    const filterButtons = [...root.querySelectorAll<HTMLButtonElement>('[data-filter-key]')];
+    const projectCards = [...root.querySelectorAll<HTMLElement>('[data-project-card]')];
+    const filterStatus = root.querySelector<HTMLElement>('[data-filter-status]');
+    const filterReset = root.querySelector<HTMLButtonElement>('[data-filter-reset]');
+    const emptyState = root.querySelector<HTMLElement>('[data-filter-empty]');
+    const comparisonPanel = root.querySelector<HTMLElement>('[data-comparison-panel]');
+    const comparisonGrid = root.querySelector<HTMLElement>('[data-comparison-grid]');
+    const comparisonStatus = root.querySelector<HTMLElement>('[data-comparison-status]');
+    const selectedComparison = new Set<string>();
+    const validSkills = new Set(filterButtons.map((button) => button.dataset.filterKey ?? ''));
+    const initialSkills =
+      new URLSearchParams(window.location.search)
+        .get('skills')
+        ?.split(',')
+        .map((skill) => skill.trim())
+        .filter((skill) => validSkills.has(skill)) ?? [];
+    let selectedSkills = [...new Set(initialSkills)];
+
+    const updateUrl = () => {
+      const url = new URL(window.location.href);
+      const skills = [...selectedSkills].sort().join(',');
+      if (skills) url.searchParams.set('skills', skills);
+      else url.searchParams.delete('skills');
+      window.history.pushState(
+        { skills: selectedSkills },
+        '',
+        `${url.pathname}${url.search}${url.hash}`,
+      );
+    };
+
+    const cardSkills = (card: HTMLElement) =>
+      new Set((card.dataset.projectSkills ?? '').split(',').filter(Boolean));
+
+    const applyFilters = (announce = true) => {
+      const selected = new Set(selectedSkills);
+      let visible = 0;
+      for (const card of projectCards) {
+        const matches =
+          selected.size === 0 || [...selected].every((skill) => cardSkills(card).has(skill));
+        card.hidden = !matches;
+        if (matches) visible += 1;
+      }
+      filterButtons.forEach((button) => {
+        const active = selected.has(button.dataset.filterKey ?? '');
+        button.setAttribute('aria-pressed', String(active));
+      });
+      if (filterReset) filterReset.hidden = selected.size === 0;
+      if (emptyState) emptyState.hidden = visible !== 0;
+      if (filterStatus && announce)
+        filterStatus.textContent = `${visible} of ${projectCards.length} projects shown.`;
+    };
+
+    const projectData = (id: string) => {
+      const card = projectCards.find((candidate) => candidate.dataset.projectId === id);
+      if (!card) return null;
+      let highlights: string[] = [];
+      let decisions: string[] = [];
+      try {
+        highlights = JSON.parse(card.dataset.projectHighlights ?? '[]') as string[];
+        decisions = JSON.parse(card.dataset.projectDecisions ?? '[]') as string[];
+      } catch {
+        // A malformed data attribute should not break comparison for other projects.
+      }
+      return {
+        id,
+        title: card.dataset.projectTitle ?? id,
+        role: card.dataset.projectRole ?? 'Role not specified',
+        platform: card.dataset.projectPlatform ?? 'Platform not specified',
+        stack: card.dataset.projectStack ?? 'Stack not specified',
+        focus: card.dataset.projectFocus ?? 'Technical focus not specified',
+        delivery: card.dataset.projectDelivery ?? 'Delivery approach not specified',
+        status: card.dataset.projectStatus ?? 'Status not specified',
+        highlights,
+        decisions,
+        route: card.querySelector<HTMLAnchorElement>('.snapshot-links a')?.href ?? '#',
+        links: [...card.querySelectorAll<HTMLAnchorElement>('.snapshot-links a')].slice(1),
+      };
+    };
+
+    const renderComparison = () => {
+      if (!comparisonPanel || !comparisonGrid || !comparisonStatus) return;
+      comparisonGrid.replaceChildren();
+      comparisonPanel.hidden = selectedComparison.size === 0;
+      comparisonStatus.textContent =
+        selectedComparison.size === 2
+          ? 'Comparing two projects.'
+          : 'Select one more project to complete the comparison.';
+      [...selectedComparison].forEach((id) => {
+        const project = projectData(id);
+        if (!project) return;
+        const card = document.createElement('article');
+        card.className = 'comparison-card';
+        const title = document.createElement('h4');
+        title.textContent = project.title;
+        card.append(title);
+        const fields: [string, string][] = [
+          ['Problem type', project.focus],
+          ['Role', project.role],
+          ['Platform', project.platform],
+          ['Main stack', project.stack],
+          ['Delivery approach', project.delivery],
+          ['Status', project.status],
+        ];
+        fields.forEach(([label, value]) => {
+          const row = document.createElement('dl');
+          const term = document.createElement('dt');
+          term.textContent = label;
+          const detail = document.createElement('dd');
+          detail.textContent = value;
+          row.append(term, detail);
+          card.append(row);
+        });
+        const highlightsLabel = document.createElement('span');
+        highlightsLabel.className = 'filter-group-label';
+        highlightsLabel.textContent = 'Engineering highlights';
+        card.append(highlightsLabel);
+        const highlights = document.createElement('ul');
+        project.highlights.forEach((highlight) => {
+          const item = document.createElement('li');
+          item.textContent = highlight;
+          highlights.append(item);
+        });
+        card.append(highlights);
+        const decisionsLabel = document.createElement('span');
+        decisionsLabel.className = 'filter-group-label';
+        decisionsLabel.textContent = 'Key decisions';
+        card.append(decisionsLabel);
+        const decisions = document.createElement('ul');
+        project.decisions.forEach((decision) => {
+          const item = document.createElement('li');
+          item.textContent = decision;
+          decisions.append(item);
+        });
+        card.append(decisions);
+        const route = document.createElement('a');
+        route.className = 'text-link';
+        route.href = project.route;
+        route.textContent = 'Open case study';
+        card.append(route);
+        comparisonGrid.append(card);
+      });
+    };
+
+    const updateComparisonButtons = () => {
+      root.querySelectorAll<HTMLButtonElement>('[data-compare-toggle]').forEach((button) => {
+        const id = button.dataset.compareToggle ?? '';
+        const active = selectedComparison.has(id);
+        button.setAttribute('aria-pressed', String(active));
+        button.textContent = active ? 'Compared' : 'Compare';
+        button.setAttribute(
+          'aria-label',
+          `${active ? 'Remove' : 'Add'} ${button.closest<HTMLElement>('[data-project-card]')?.dataset.projectTitle ?? 'project'} ${active ? 'from' : 'to'} comparison`,
+        );
+      });
+    };
+
+    const resetFilters = () => {
+      selectedSkills = [];
+      updateUrl();
+      applyFilters();
+    };
+
+    filterButtons.forEach((button) => {
+      button.addEventListener('click', () => {
+        const key = button.dataset.filterKey;
+        if (!key) return;
+        selectedSkills = selectedSkills.includes(key)
+          ? selectedSkills.filter((skill) => skill !== key)
+          : [...selectedSkills, key];
+        updateUrl();
+        applyFilters();
+      });
+    });
+    root.querySelectorAll<HTMLButtonElement>('[data-compare-toggle]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const id = button.dataset.compareToggle;
+        if (!id) return;
+        if (!selectedComparison.has(id) && selectedComparison.size >= 2) {
+          if (comparisonStatus)
+            comparisonStatus.textContent = 'Scout Mode compares up to two projects at a time.';
+          return;
+        }
+        if (selectedComparison.has(id)) selectedComparison.delete(id);
+        else selectedComparison.add(id);
+        updateComparisonButtons();
+        renderComparison();
+      });
+    });
+    root
+      .querySelectorAll<HTMLButtonElement>('[data-empty-reset], [data-filter-reset]')
+      .forEach((button) => {
+        button.addEventListener('click', resetFilters);
+      });
+    root.querySelectorAll<HTMLButtonElement>('[data-scout-skill]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const skill = button.dataset.scoutSkill;
+        if (!skill) return;
+        selectedSkills = [skill];
+        updateUrl();
+        applyFilters();
+        document
+          .querySelector('#selected-work')
+          ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    });
+    window.addEventListener('popstate', () => {
+      const urlSkills =
+        new URLSearchParams(window.location.search)
+          .get('skills')
+          ?.split(',')
+          .filter((skill) => validSkills.has(skill)) ?? [];
+      selectedSkills = [...new Set(urlSkills)];
+      applyFilters();
+    });
+    root
+      .querySelector<HTMLButtonElement>('[data-copy-email]')
+      ?.addEventListener('click', async () => {
+        const status = root.querySelector<HTMLElement>('[data-copy-status]');
+        try {
+          await navigator.clipboard.writeText('vrajp0518@gmail.com');
+          if (status) status.textContent = 'Email address copied.';
+        } catch {
+          if (status)
+            status.textContent = 'Clipboard unavailable. Email vrajp0518@gmail.com directly.';
+        }
+      });
+
+    applyFilters(false);
+    updateComparisonButtons();
+    root.dataset.scoutReady = 'true';
+  }
+</script>
+
+<style>
+  .scout-page {
+    --scout-line: rgba(243, 239, 230, 0.2);
+    background: var(--ink);
+  }
+
+  .scout-hero,
+  .scout-cta {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .scout-hero {
+    padding-block: clamp(5rem, 11vw, 9rem);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .scout-hero-grid,
+  .scout-cta-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(22rem, 0.95fr);
+    align-items: end;
+    gap: clamp(3rem, 8vw, 8rem);
+  }
+
+  .scout-identity {
+    max-width: 36rem;
+  }
+
+  .scout-kicker {
+    margin-bottom: 0.35rem;
+    color: var(--yellow);
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .scout-role {
+    margin-bottom: 1.5rem;
+    color: var(--paper-bright);
+    font-family: var(--font-display);
+    font-size: clamp(1.4rem, 3vw, 2.4rem);
+    font-weight: 620;
+    letter-spacing: -0.04em;
+  }
+
+  .scout-facts,
+  .scout-socials,
+  .scout-return-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.55rem 1rem;
+  }
+
+  .scout-facts {
+    margin-block: 1.5rem;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .scout-facts span + span::before {
+    margin-right: 1rem;
+    color: var(--line-strong);
+    content: '/';
+  }
+
+  .scout-socials a,
+  .scout-return-links a,
+  .strength-projects a,
+  .footprint-item a,
+  .snapshot-links a:not(.button) {
+    color: var(--muted-strong);
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    letter-spacing: 0.04em;
+    text-decoration: none;
+    text-transform: uppercase;
+  }
+
+  .scout-socials a:hover,
+  .scout-return-links a:hover,
+  .strength-projects a:hover,
+  .footprint-item a:hover,
+  .snapshot-links a:not(.button):hover {
+    color: var(--yellow);
+  }
+
+  .scout-section {
+    padding-block: var(--section-space);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .scout-section-heading {
+    max-width: 48rem;
+    margin-bottom: 3.5rem;
+  }
+
+  .scout-section-heading h2 {
+    margin: 0.8rem 0 1rem;
+    font-size: clamp(2.5rem, 5.5vw, 5.5rem);
+    font-weight: 620;
+  }
+
+  .scout-section-heading > p:last-child {
+    max-width: 30rem;
+    margin: 0;
+    color: var(--muted-strong);
+  }
+
+  .scout-section-heading--split {
+    display: flex;
+    max-width: none;
+    align-items: end;
+    justify-content: space-between;
+    gap: 3rem;
+  }
+
+  .scout-section-heading--split > p {
+    max-width: 20rem;
+    margin-bottom: 0.4rem;
+  }
+
+  .strength-grid,
+  .footprint-grid,
+  .experience-snapshot-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .strength-card {
+    min-height: 17rem;
+    padding: 1.5rem;
+    border: 1px solid var(--scout-line);
+    border-right: 0;
+  }
+
+  .strength-card:last-child {
+    border-right: 1px solid var(--scout-line);
+  }
+
+  .scout-number {
+    color: var(--yellow);
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    letter-spacing: 0.1em;
+  }
+
+  .strength-card h3 {
+    margin: 3rem 0 0.75rem;
+    font-size: 1.3rem;
+  }
+
+  .strength-card p {
+    min-height: 4rem;
+    margin-bottom: 1.5rem;
+    color: var(--muted);
+    font-size: 0.78rem;
+  }
+
+  .strength-projects {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem 0.8rem;
+  }
+
+  .scout-filter-panel {
+    margin-bottom: 2.5rem;
+    padding: 1.25rem;
+    border: 1px solid var(--scout-line);
+    background: rgba(255, 255, 255, 0.02);
+  }
+
+  .filter-heading,
+  .comparison-heading,
+  .snapshot-topline,
+  .snapshot-footer {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .filter-help,
+  .comparison-heading > p {
+    margin: 0.4rem 0 0;
+    color: var(--muted);
+    font-size: 0.75rem;
+  }
+
+  .text-button {
+    border: 0;
+    background: transparent;
+    color: var(--yellow);
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    letter-spacing: 0.05em;
+    text-decoration: underline;
+    text-underline-offset: 0.25rem;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+
+  .text-button[hidden] {
+    display: none;
+  }
+
+  .filter-groups {
+    display: grid;
+    gap: 1rem;
+    margin-top: 1.5rem;
+  }
+
+  .filter-group-label {
+    display: block;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 0.57rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .filter-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin-top: 0.55rem;
+  }
+
+  .filter-chip,
+  .compare-toggle {
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--muted-strong);
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+  }
+
+  .filter-chip {
+    padding: 0.5rem 0.7rem;
+  }
+
+  .filter-chip[aria-pressed='true'],
+  .compare-toggle[aria-pressed='true'] {
+    border-color: var(--yellow);
+    background: rgba(246, 211, 101, 0.13);
+    color: var(--paper-bright);
+  }
+
+  .filter-chip:focus-visible,
+  .compare-toggle:focus-visible,
+  .text-button:focus-visible {
+    outline: 2px solid var(--yellow);
+    outline-offset: 3px;
+  }
+
+  .filter-status {
+    margin: 1.25rem 0 0;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .project-snapshot-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1px;
+    border: 1px solid var(--scout-line);
+    background: var(--scout-line);
+  }
+
+  .project-snapshot {
+    position: relative;
+    min-width: 0;
+    padding: clamp(1.25rem, 3vw, 2.5rem);
+    background: var(--ink);
+    scroll-margin-top: 7rem;
+  }
+
+  .project-snapshot[hidden] {
+    display: none;
+  }
+
+  .snapshot-status,
+  .privacy-label {
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 0.56rem;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+  }
+
+  .snapshot-status {
+    color: var(--yellow);
+  }
+
+  .project-snapshot h3 {
+    margin: 2.5rem 0 0.8rem;
+    font-size: clamp(2rem, 3.4vw, 3.4rem);
+  }
+
+  .snapshot-value {
+    max-width: 38rem;
+    margin-bottom: 1.25rem;
+    color: var(--muted-strong);
+    font-size: 0.92rem;
+    line-height: 1.55;
+  }
+
+  .snapshot-role {
+    margin-bottom: 1.75rem;
+    color: var(--muted);
+    font-size: 0.75rem;
+  }
+
+  .snapshot-role strong {
+    margin-right: 0.4rem;
+    color: var(--paper);
+    font-family: var(--font-mono);
+    font-size: 0.56rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .snapshot-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+    gap: 1.5rem;
+  }
+
+  .snapshot-columns ul,
+  .comparison-card ul,
+  .experience-snapshot ul {
+    margin: 0.65rem 0 0;
+    padding-left: 1rem;
+    color: var(--muted-strong);
+    font-size: 0.73rem;
+    line-height: 1.55;
+  }
+
+  .snapshot-columns li + li,
+  .comparison-card li + li,
+  .experience-snapshot li + li {
+    margin-top: 0.45rem;
+  }
+
+  .snapshot-columns .tag-list,
+  .experience-snapshot .tag-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    padding: 0;
+    list-style: none;
+  }
+
+  .snapshot-columns .tag-list li + li,
+  .experience-snapshot .tag-list li + li {
+    margin-top: 0;
+  }
+
+  .snapshot-footer {
+    align-items: center;
+    margin-top: 2rem;
+  }
+
+  .snapshot-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem 1rem;
+  }
+
+  .compare-toggle {
+    padding: 0.5rem 0.7rem;
+  }
+
+  .privacy-label {
+    display: inline-block;
+    margin-top: 1.25rem;
+  }
+
+  .scout-empty {
+    padding: 3rem 1.5rem;
+    border: 1px solid var(--scout-line);
+    text-align: center;
+  }
+
+  .scout-empty h3 {
+    margin-bottom: 0.75rem;
+    font-size: 1.5rem;
+  }
+
+  .scout-empty p {
+    margin-bottom: 1.5rem;
+    color: var(--muted);
+  }
+
+  .comparison-panel {
+    margin-top: 2.5rem;
+    padding: 1.25rem;
+    border: 1px solid var(--scout-line);
+    background: rgba(255, 255, 255, 0.02);
+  }
+
+  .comparison-panel[hidden] {
+    display: none;
+  }
+
+  .comparison-heading h3 {
+    margin: 0.6rem 0 0;
+    font-size: 1.7rem;
+  }
+
+  .comparison-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    margin-top: 1.5rem;
+  }
+
+  .comparison-card {
+    padding: 1.25rem;
+    border: 1px solid var(--line-strong);
+  }
+
+  .comparison-card h4 {
+    margin: 0 0 1.2rem;
+    color: var(--paper-bright);
+    font-family: var(--font-display);
+    font-size: 1.35rem;
+  }
+
+  .comparison-card dl {
+    display: grid;
+    grid-template-columns: 7rem 1fr;
+    gap: 0.75rem;
+    margin: 0;
+    padding-block: 0.65rem;
+    border-top: 1px solid var(--line);
+  }
+
+  .comparison-card dt {
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 0.56rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .comparison-card dd {
+    margin: 0;
+    color: var(--muted-strong);
+    font-size: 0.72rem;
+    line-height: 1.5;
+  }
+
+  .comparison-card .filter-group-label {
+    margin-top: 1.25rem;
+  }
+
+  .comparison-card .text-link {
+    display: inline-block;
+    margin-top: 1.25rem;
+  }
+
+  .footprint-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1px;
+    border: 1px solid var(--scout-line);
+    background: var(--scout-line);
+  }
+
+  .footprint-item {
+    min-height: 7rem;
+    padding: 1rem;
+    background: var(--ink);
+  }
+
+  .footprint-item h3 {
+    margin-bottom: 1rem;
+    color: var(--paper-bright);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.04em;
+  }
+
+  .footprint-item div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 0.7rem;
+  }
+
+  .experience-snapshot-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+  }
+
+  .experience-snapshot {
+    padding: 1.25rem;
+    border-top: 2px solid var(--yellow);
+    background: rgba(255, 255, 255, 0.025);
+  }
+
+  .experience-snapshot h3 {
+    margin: 1.75rem 0 0.35rem;
+    font-size: 1.35rem;
+  }
+
+  .experience-org {
+    margin-bottom: 1.25rem;
+    color: var(--muted-strong);
+    font-size: 0.78rem;
+  }
+
+  .experience-snapshot > p:not(.meta-label):not(.experience-org) {
+    margin-top: 1.25rem;
+    color: var(--muted);
+    font-size: 0.76rem;
+  }
+
+  .experience-snapshot .tag-list {
+    padding: 0;
+    list-style: none;
+  }
+
+  .scout-cta {
+    padding-block: clamp(5rem, 11vw, 9rem);
+    background: var(--ink-soft);
+  }
+
+  .scout-cta h2 {
+    margin: 1.5rem 0 0;
+    font-size: clamp(3rem, 7vw, 7rem);
+    font-weight: 620;
+    letter-spacing: -0.07em;
+    line-height: 0.9;
+  }
+
+  .scout-cta h2 span {
+    color: var(--yellow);
+  }
+
+  .scout-cta-actions {
+    max-width: 30rem;
+  }
+
+  .scout-cta-actions > p {
+    margin-bottom: 1.5rem;
+    color: var(--muted-strong);
+  }
+
+  .scout-return-links {
+    margin-top: 2rem;
+  }
+
+  @media (max-width: 58rem) {
+    .scout-hero-grid,
+    .scout-cta-grid {
+      grid-template-columns: 1fr;
+      gap: 3rem;
+    }
+
+    .strength-grid,
+    .experience-snapshot-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .strength-card:nth-child(2) {
+      border-right: 1px solid var(--scout-line);
+    }
+
+    .strength-card:nth-child(n + 3) {
+      border-top: 0;
+    }
+
+    .strength-card:nth-child(3) {
+      border-left: 1px solid var(--scout-line);
+    }
+
+    .footprint-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 42rem) {
+    .scout-section-heading--split,
+    .filter-heading,
+    .comparison-heading,
+    .snapshot-footer {
+      display: block;
+    }
+
+    .scout-section-heading--split > p {
+      margin-top: 1rem;
+    }
+
+    .filter-heading .text-button,
+    .comparison-heading > p {
+      display: inline-block;
+      margin-top: 1rem;
+    }
+
+    .project-snapshot-grid,
+    .comparison-grid,
+    .experience-snapshot-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .snapshot-columns {
+      grid-template-columns: 1fr;
+      gap: 1.25rem;
+    }
+
+    .snapshot-footer .compare-toggle {
+      margin-top: 1rem;
+    }
+
+    .footprint-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 34rem) {
+    .scout-facts span + span::before {
+      display: none;
+    }
+
+    .scout-facts {
+      flex-direction: column;
+    }
+
+    .strength-grid,
+    .footprint-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .strength-card,
+    .strength-card:nth-child(2),
+    .strength-card:nth-child(3),
+    .strength-card:last-child {
+      border: 1px solid var(--scout-line);
+      border-bottom: 0;
+    }
+
+    .strength-card:last-child {
+      border-bottom: 1px solid var(--scout-line);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .scout-page a,
+    .scout-page button {
+      scroll-behavior: auto;
+    }
+  }
+</style>

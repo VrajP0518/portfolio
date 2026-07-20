@@ -32,6 +32,7 @@ const projects = (await getCollection('projects'))
           <a class="button" href={profileLinks.resume} target="_blank" rel="noreferrer">
             View résumé <Icon name="arrow" size={16} />
           </a>
+          <button class="button" type="button" data-volleyball-open>Play Volleyball</button>
         </div>
         <div class="hero-socials" aria-label="Profile links">
           <a href={profile.github} target="_blank" rel="noreferrer"
@@ -44,15 +45,15 @@ const projects = (await getCollection('projects'))
         </div>
       </div>
       <div class="hero-object">
-        <VolleyballHero />
+        <VolleyballHero interactive={false} />
       </div>
       <div class="scroll-cue" aria-hidden="true">
-        <span>Scroll to receive</span><span class="scroll-line"></span>
+        <span>Scroll to explore</span><span class="scroll-line"></span>
       </div>
     </div>
   </section>
 
-  <section class="recruiter-strip section-line" aria-labelledby="summary-title">
+  <section class="recruiter-strip section-line" id="summary" aria-labelledby="summary-title">
     <h2 class="sr-only" id="summary-title">What I build</h2>
     <div class="summary-grid shell">
       {
@@ -64,6 +65,11 @@ const projects = (await getCollection('projects'))
           </article>
         ))
       }
+    </div>
+    <div class="scout-entry shell">
+      <a class="button button--quiet" href={withBase('/scout')}>
+        Scout Mode <span>60-second overview</span><Icon name="arrow" size={15} />
+      </a>
     </div>
   </section>
 
@@ -145,8 +151,8 @@ const projects = (await getCollection('projects'))
       </div>
       <div class="about-copy">
         <p class="lede">
-          I’m a computer science student and software developer in Toronto. I like taking an
-          unclear, manual process and shaping it into a product people can understand and trust.
+          I’m a computer science student in Toronto. I like taking an unclear, manual process and
+          shaping it into a product people can understand and trust.
         </p>
         <p>
           My work crosses desktop applications, web products, machine learning, data, and
@@ -208,6 +214,7 @@ const projects = (await getCollection('projects'))
 <style>
   .hero {
     position: relative;
+    min-height: calc(100vh - 4.75rem);
     min-height: calc(100svh - 4.75rem);
     overflow: hidden;
   }
@@ -215,6 +222,7 @@ const projects = (await getCollection('projects'))
   .hero-grid {
     position: relative;
     display: grid;
+    min-height: calc(100vh - 4.75rem);
     min-height: calc(100svh - 4.75rem);
     grid-template-columns: minmax(0, 1.15fr) minmax(20rem, 0.85fr);
     align-items: center;
@@ -373,6 +381,26 @@ const projects = (await getCollection('projects'))
     color: var(--muted);
     font-size: 0.78rem;
     line-height: 1.55;
+  }
+
+  .scout-entry {
+    display: flex;
+    justify-content: flex-end;
+    padding-block: 1.25rem;
+  }
+
+  .scout-entry .button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+  }
+
+  .scout-entry .button span {
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 0.58rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
   }
 
   .work-section {

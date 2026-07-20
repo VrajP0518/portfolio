@@ -1,0 +1,10 @@
+---
+import VolleyballGame from '@/components/VolleyballGame.astro';
+---
+
+<!--
+  Arena is intentionally a thin integration boundary. The modal/HUD remains in
+  VolleyballGame while arenaPhysics and the canvas layer keep rendering logic
+  independently testable and cheap to pause when the dialog is closed.
+-->
+<VolleyballGame />
