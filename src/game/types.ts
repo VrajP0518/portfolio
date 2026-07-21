@@ -19,8 +19,20 @@ export type GamePhase =
 
 export type ContactIntent = 'serve' | 'pass' | 'set' | 'attack' | 'block' | 'special';
 export type ContactQuality = 'clean' | 'weak' | 'late' | 'fault';
+export type ContactTiming = 'unavailable' | 'early' | 'sweet-spot' | 'late';
+export type PowerBand = 'weak' | 'sweet-spot' | 'aggressive' | 'overhit';
+export type TrajectoryType =
+  'serve' | 'pass' | 'set' | 'grounded-spike' | 'jump-spike' | 'block' | 'overhit';
+export type RallyOutcome = 'in-play' | 'floor' | 'net' | 'out' | 'block';
 export type FaultType =
-  'missed-serve' | 'shanked-pass' | 'bad-set' | 'net-hit' | 'blocked-attack' | 'out-of-bounds';
+  | 'missed-serve'
+  | 'missed-contact'
+  | 'shanked-pass'
+  | 'bad-set'
+  | 'net-hit'
+  | 'blocked-attack'
+  | 'out-of-bounds'
+  | 'floor-contact';
 
 export interface BallState {
   x: number;
@@ -31,6 +43,9 @@ export interface BallState {
   vz: number;
   spin: number;
   lastContact: ContactIntent | null;
+  lastContactSide: Side | null;
+  trajectory: TrajectoryType | null;
+  contactCount: number;
 }
 
 export interface PlayerState {
@@ -42,11 +57,18 @@ export interface PlayerState {
   energy: number;
 }
 
+export interface AttackCharge {
+  active: boolean;
+  percent: number;
+  band: PowerBand;
+}
+
 export type CpuState =
   'observe' | 'move' | 'receive' | 'set' | 'approach' | 'attack' | 'block' | 'recover';
 
 export interface MatchState {
   phase: GamePhase;
+  serveSide: Side;
   playerScore: number;
   cpuScore: number;
   rally: number;
@@ -59,7 +81,9 @@ export interface MatchState {
   contactQuality: ContactQuality | null;
   lastFault: FaultType | null;
   lastPointWinner: Side | null;
-  specialMeter: number;
+  attackCharge: AttackCharge;
+  lastTrajectory: TrajectoryType | null;
+  lastOutcome: RallyOutcome;
   muted: boolean;
   suddenDeath: boolean;
 }
@@ -76,6 +100,7 @@ export type GameEvent =
   | { type: 'phase'; phase: GamePhase }
   | { type: 'contact'; side: Side; intent: ContactIntent; quality: ContactQuality }
   | { type: 'point'; winner: Side; fault: FaultType | null }
+  | { type: 'charge'; percent: number; band: PowerBand }
   | { type: 'score'; player: number; cpu: number }
   | { type: 'match-complete'; result: MatchResult }
   | { type: 'pause'; paused: boolean };

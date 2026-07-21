@@ -16,7 +16,7 @@ const projects = (await getCollection('projects'))
   .sort((a, b) => a.data.order - b.data.order);
 ---
 
-<BaseLayout activePage="home">
+<BaseLayout activePage="home" includeVolleyballArena={false}>
   <section class="hero" aria-labelledby="hero-title">
     <div class="hero-grid shell">
       <div class="hero-copy">
@@ -32,7 +32,9 @@ const projects = (await getCollection('projects'))
           <a class="button" href={profileLinks.resume} target="_blank" rel="noreferrer">
             View résumé <Icon name="arrow" size={16} />
           </a>
-          <button class="button" type="button" data-volleyball-open>Play Volleyball</button>
+          <a class="button" href={withBase('/game')}>
+            Play Volleyball <Icon name="arrow" size={16} />
+          </a>
         </div>
         <div class="hero-socials" aria-label="Profile links">
           <a href={profile.github} target="_blank" rel="noreferrer"

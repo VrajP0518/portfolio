@@ -44,9 +44,9 @@ const { activePage = 'home' } = Astro.props;
     </nav>
 
     <div class="header-actions">
-      <button class="play-volleyball-link" type="button" data-volleyball-open>
-        Play Volleyball
-      </button>
+      <a class="play-volleyball-link" href={withBase('/game')}>
+        Play Volleyball <Icon name="arrow" size={14} />
+      </a>
       <a class="resume-link" href={profileLinks.resume} target="_blank" rel="noreferrer">
         Résumé <Icon name="arrow" size={14} />
       </a>
@@ -78,10 +78,10 @@ const { activePage = 'home' } = Astro.props;
           ))
         }
         <li>
-          <button class="mobile-game-link" type="button" data-volleyball-open>
+          <a class="mobile-game-link" href={withBase('/game')}>
             <span>{String(navigation.length + 1).padStart(2, '0')}</span>
             Play Volleyball
-          </button>
+          </a>
         </li>
         <li>
           <a href={profileLinks.resume} target="_blank" rel="noreferrer">
@@ -121,7 +121,7 @@ const { activePage = 'home' } = Astro.props;
         setOpen(toggle.getAttribute('aria-expanded') !== 'true'),
       );
       panel.addEventListener('click', (event) => {
-        if ((event.target as Element).closest('a, [data-volleyball-open]')) setOpen(false);
+        if ((event.target as Element).closest('a')) setOpen(false);
       });
       window.addEventListener('keydown', (event) => {
         if (event.key === 'Escape' && toggle.getAttribute('aria-expanded') === 'true') {

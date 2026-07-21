@@ -15,6 +15,7 @@ import {
   type MatchResult,
   type MatchState,
 } from './types';
+import { attackTimingFor } from './physics';
 
 export interface GameRuntime {
   destroy: () => void;
@@ -26,9 +27,6 @@ export interface GameRuntime {
 export function mountVolleyballGame(root: HTMLElement): GameRuntime {
   const mount = root.querySelector<HTMLElement>('[data-game-mount]');
   if (!mount) throw new Error('Game mount element is missing.');
-  const preventContextMenu = (event: MouseEvent) => event.preventDefault();
-  mount.addEventListener('contextmenu', preventContextMenu);
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const game = new Phaser.Game({
     type: Phaser.AUTO,
     width: GAME_WIDTH,
@@ -49,11 +47,12 @@ export function mountVolleyballGame(root: HTMLElement): GameRuntime {
     scene: [
       BootScene,
       new PreloadScene({
-        athletes: withBase('/game/assets/athletes.png'),
+        athletes: withBase('/game/assets/athletes-v2.png'),
         volleyball: withBase('/images/volleyballs/ball-1-transparent.webp'),
+        background: withBase('/game/assets/court-background.webp'),
       }),
       TitleScene,
-      new MatchScene(reducedMotion),
+      new MatchScene(),
       ResultScene,
     ],
   });
@@ -86,8 +85,9 @@ export function mountVolleyballGame(root: HTMLElement): GameRuntime {
     }
     if (game.scene.isActive('title') || game.scene.getScene('match')) {
       startRequested = false;
-      game.scene.start('match');
       root.querySelector<HTMLElement>('[data-game-result]')?.setAttribute('hidden', '');
+      if (game.scene.isActive('result')) game.scene.stop('result');
+      game.scene.start('match');
       mount.focus();
     }
   };
@@ -108,7 +108,11 @@ export function mountVolleyballGame(root: HTMLElement): GameRuntime {
     if (!match) return;
     if (event.code === 'Space') {
       event.preventDefault();
-      match.handleAction('serve');
+      match.handleSpaceDown();
+    }
+    if (event.code === 'Enter') {
+      event.preventDefault();
+      match.handleAction('context');
     }
     if (event.code === 'Escape') {
       event.preventDefault();
@@ -119,11 +123,17 @@ export function mountVolleyballGame(root: HTMLElement): GameRuntime {
       match.toggleMute();
     }
   };
+  const onWindowKeyup = (event: KeyboardEvent) => {
+    if (event.code !== 'Space' || !game.scene.isActive('match')) return;
+    event.preventDefault();
+    (game.scene.getScene('match') as MatchScene | undefined)?.handleSpaceUp();
+  };
   root.querySelector('[data-game-start]')?.addEventListener('click', onStart);
   root.querySelector('[data-game-pause]')?.addEventListener('click', onPause);
   root.querySelector('[data-game-mute]')?.addEventListener('click', onMute);
   root.addEventListener('click', onRootClick);
   window.addEventListener('keydown', onWindowKeydown);
+  window.addEventListener('keyup', onWindowKeyup);
   const onTitleKeydown = (event: KeyboardEvent) => {
     if (event.code === 'Space' && (game.scene.isActive('title') || game.scene.isActive('result'))) {
       event.preventDefault();
@@ -144,8 +154,8 @@ export function mountVolleyballGame(root: HTMLElement): GameRuntime {
       root.querySelector('[data-game-pause]')?.removeEventListener('click', onPause);
       root.querySelector('[data-game-mute]')?.removeEventListener('click', onMute);
       root.removeEventListener('click', onRootClick);
-      mount.removeEventListener('contextmenu', preventContextMenu);
       window.removeEventListener('keydown', onWindowKeydown);
+      window.removeEventListener('keyup', onWindowKeyup);
       window.removeEventListener('keydown', onTitleKeydown);
       if (startTimer) window.clearTimeout(startTimer);
       game.destroy(true);
@@ -160,10 +170,26 @@ function updateHud(root: HTMLElement, state: MatchState) {
   root.querySelector<HTMLElement>('[data-game-cpu-score]')!.textContent = String(state.cpuScore);
   root.querySelector<HTMLElement>('[data-game-rally]')!.textContent = `Rally ${state.rally}`;
   root.querySelector<HTMLElement>('[data-game-phase]')!.textContent = labelForPhase(state.phase);
+  root.querySelector<HTMLElement>('[data-game-touch]')!.textContent = touchForState(state);
+  root.querySelector<HTMLElement>('[data-game-timing]')!.textContent = timingForState(state);
   root.querySelector<HTMLElement>('[data-game-status]')!.textContent = statusForState(state);
   root
     .querySelector<HTMLElement>('[data-game-meter]')
-    ?.style.setProperty('--meter', `${state.specialMeter}%`);
+    ?.style.setProperty('--meter', `${state.attackCharge.percent}%`);
+  root.querySelector<HTMLElement>('[data-game-power]')!.textContent =
+    `${Math.round(state.attackCharge.percent)}% ${state.attackCharge.band}`;
+  root.querySelector<HTMLElement>('[data-game-power-guide]')!.textContent =
+    state.phase === 'player-set'
+      ? 'Shift: direct attack now · Space: set near net'
+      : 'Sweet spot 36–75% · release Shift to attack';
+  root.querySelector<HTMLElement>('[data-game-contact]')!.textContent = state.contactQuality
+    ? `Contact ${state.contactQuality}`
+    : 'Contact window ready';
+  root.querySelector<HTMLElement>('[data-game-fault]')!.textContent = state.lastFault
+    ? state.lastFault.replaceAll('-', ' ')
+    : state.lastOutcome === 'in-play'
+      ? 'Rally live'
+      : `Ball ${state.lastOutcome}`;
   root.querySelector<HTMLElement>('[data-game-mute]')!.textContent = state.muted
     ? 'Sound off'
     : 'Sound on';
@@ -184,12 +210,38 @@ function labelForPhase(phase: MatchState['phase']) {
   return phase.replaceAll('-', ' ');
 }
 
+function touchForState(state: MatchState) {
+  if (state.phase === 'serve') return 'Touch 0 / 3 · serve';
+  if (state.phase === 'player-receive') return 'Touch 1 / 3 · dig / pass';
+  if (state.phase === 'player-set') return 'Touch 2 / 3 · set or direct attack';
+  if (state.phase === 'player-attack') return 'Touch 3 / 3 · spike';
+  if (state.phase.startsWith('cpu-')) return 'CPU transition · read the next touch';
+  return 'Rally transition';
+}
+
+function timingForState(state: MatchState) {
+  if (state.phase !== 'player-set' && state.phase !== 'player-attack')
+    return 'Timing: jump into the attack window';
+  if (state.player.y <= 0.04) return 'Timing: jump first';
+  const timing = attackTimingFor(state.ball, state.player);
+  if (timing === 'sweet-spot') return 'Timing: SWEET SPOT · release Shift';
+  if (timing === 'early') return 'Timing: early · let the ball drop';
+  if (timing === 'late') return 'Timing: late · release now or reset';
+  return 'Timing: move under the ball';
+}
+
 function statusForState(state: MatchState) {
   if (state.phase === 'paused') return 'Match paused. Press Resume or Escape.';
-  if (state.phase === 'serve') return 'Serve to start the rally. Press Space.';
-  if (state.phase === 'player-receive') return 'Right-click to pass the return.';
-  if (state.phase === 'player-set') return 'Right-click to set the attack.';
-  if (state.phase === 'player-attack') return 'Left-click to spike. Hold Shift for a special shot.';
+  if (state.phase === 'serve' && state.serveSide === 'cpu')
+    return 'Machine serves next. Get ready to receive — the rally starts shortly.';
+  if (state.phase === 'serve')
+    return 'Serve from the baseline. Movement is locked until you start the rally.';
+  if (state.phase === 'player-receive')
+    return 'Move under the ball. Space digs high toward the setting pocket.';
+  if (state.phase === 'player-set')
+    return 'Move near the net: Space self-sets, or hold Shift to attack the second ball.';
+  if (state.phase === 'player-attack')
+    return 'Jump for a clean spike. Hold Shift, then release inside the sweet spot.';
   if (state.phase.startsWith('cpu-')) return 'Read the machine contact.';
   if (state.phase === 'point') return 'Point resolved. Resetting the court.';
   return 'The court is ready.';

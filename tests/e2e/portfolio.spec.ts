@@ -116,66 +116,34 @@ test('reduced-motion mode exposes content without animation', async ({ page }) =
   await expect(
     page.getByRole('heading', { name: 'Products built from the problem out.' }),
   ).toBeVisible();
-  await page.getByRole('button', { name: 'Play Volleyball' }).last().click();
-  await expect(page.locator('[data-volleyball-dialog]')).toBeVisible();
-  await expect(page.locator('[data-game-action]')).toHaveText('Serve');
+  await expect(page.getByRole('link', { name: 'Play Volleyball' }).last()).toHaveAttribute(
+    'href',
+    '/game',
+  );
+  await expect(page.locator('[data-volleyball-dialog]')).toHaveCount(0);
 });
 
-test('the overlay supports a complete rally and score changes', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
+test('the portfolio hands the full game to the dedicated route', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Play Volleyball' }).last().click();
-  const game = page.locator('[data-volleyball-dialog]');
-  const action = game.locator('[data-game-action]');
-  await action.click();
-  await expect(action).toHaveText('Pass');
-  await action.click();
-  await expect(action).toHaveText('Set');
-  await action.click();
-  await expect(action).toHaveText('Attack');
-  await action.click();
-  await expect(action).toHaveText('Pass');
-  await action.click();
-  await expect(game.locator('[data-game-phase]')).toContainText('Point to machine');
-  await expect(game.locator('[data-machine-score]')).toHaveText('1');
-  await action.click();
-  await expect(action).toHaveText('Serve');
-  await action.click();
-  await expect(action).toHaveText('Pass');
-  await action.click();
-  await expect(action).toHaveText('Set');
-  await action.click();
-  await expect(action).toHaveText('Attack');
-  await action.click();
-  await expect(game.locator('[data-game-phase]')).toContainText('Point won');
-  await expect(game.locator('[data-player-score]')).toHaveText('1');
+  await expect(page.locator('volleyball-game-host')).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Play Volleyball' }).last()).toHaveAttribute(
+    'href',
+    '/game',
+  );
 });
 
-test('the game traps background interaction and restores focus on close', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
+test('the portfolio does not mount the full Phaser runtime', async ({ page }) => {
   await page.goto('/');
-  const trigger = page.getByRole('button', { name: 'Play Volleyball' }).last();
-  await trigger.focus();
-  await trigger.click();
-  await expect(page.locator('[data-volleyball-dialog]')).toBeVisible();
-  await expect(page.locator('#main-content')).toHaveAttribute('inert', '');
-  await page.keyboard.press('Escape');
-  await expect(page.locator('[data-volleyball-dialog]')).toBeHidden();
-  await expect(trigger).toBeFocused();
+  await expect(page.locator('[data-pixel-game]')).toHaveCount(0);
+  await expect(page.locator('canvas')).toHaveCount(0);
 });
 
-test('the volleyball overlay fits a mobile viewport', async ({ page }) => {
+test('the portfolio game link fits a mobile viewport', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Play Volleyball' }).last().click();
-  await expect(page.locator('[data-volleyball-dialog]')).toBeVisible();
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - window.innerWidth,
   );
   expect(overflow).toBeLessThanOrEqual(1);
-  await expect(page.locator('[data-game-action]')).toBeVisible();
-  await expect(page.locator('[data-game-ball] img:not([hidden])')).toHaveAttribute(
-    'src',
-    /transparent/,
-  );
+  await expect(page.getByRole('link', { name: 'Play Volleyball' }).last()).toBeVisible();
 });

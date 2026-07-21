@@ -20,7 +20,7 @@ export const experience: ExperienceEntry[] = [
       'Automated Excel reporting pipelines with Python, Power Automate, and Task Scheduler.',
       'Built validation logic, dashboard integrations, and reusable reporting components.',
     ],
-    technologies: ['PHP', 'SQL Server', 'Python', 'JavaScript', 'Power Automate'],
+    technologies: ['PHP', 'SQL Server', 'Python', 'JavaScript', 'Power Automate', 'Power BI'],
     confidentiality: 'sanitized',
   },
   {

@@ -1,0 +1,65 @@
+---
+import { withBase } from '@/lib/paths';
+
+interface Props {
+  title: string;
+  description: string;
+}
+
+const { title, description } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width" />
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#050d16" />
+    <title>{title}</title>
+    <link rel="icon" href={withBase('/favicon.svg')} />
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>
+
+<style is:global>
+  @import '@fontsource-variable/manrope';
+  @import '@fontsource-variable/space-grotesk';
+
+  :root {
+    --font-body: 'Manrope Variable', sans-serif;
+    --font-display: 'Space Grotesk Variable', sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Consolas, monospace;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  html,
+  body {
+    margin: 0;
+    min-width: 320px;
+    background: #050d16;
+    color: #f3efe6;
+    font-family: var(--font-body);
+  }
+
+  button,
+  a {
+    font: inherit;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  [tabindex]:focus-visible {
+    outline: 2px solid #f6d365;
+    outline-offset: 3px;
+  }
+
+  [hidden] {
+    display: none !important;
+  }
+</style>

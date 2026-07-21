@@ -7,6 +7,7 @@ A production-ready Astro portfolio built around **The Rally**: a recruiter-first
 - Responsive home, projects, about/experience, contact, and 404 pages.
 - Five typed project case studies with build-time content validation.
 - A lightweight volleyball serve interaction with three visual variants, touch/pointer spin detection, strength-based page travel, keyboard controls, reduced motion, and a receive state that closes the rally loop.
+- Court//Break, a separate seeded 1v1 pixel-art volleyball game at `/game`, with its own shell, Phaser runtime, physics, assets, HUD, and test surface. See [GAME_DESIGN.md](GAME_DESIGN.md).
 - Real LineLens screenshots plus clearly labelled conceptual artwork where screenshots are unavailable.
 - Central profile, experience, navigation, skills, and project content.
 - Canonical, Open Graph, Twitter card, sitemap, robots, web manifest, favicon, and structured data.
@@ -49,6 +50,7 @@ src/
   pages/                  Static routes and project case-study route
   styles/                 Global design system
 public/
+  game/                   Court//Break sprites and layered background
   projects/               Optimized project screenshots
   resume/                 Public résumé PDF
   volleyballs/            Optimized hero-ball variants sourced from Docs

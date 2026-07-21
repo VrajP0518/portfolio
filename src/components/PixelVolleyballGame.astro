@@ -5,8 +5,9 @@ import { withBase } from '@/lib/paths';
 <section class="pixel-game" data-pixel-game aria-labelledby="pixel-game-title">
   <header class="pixel-game__bar">
     <div>
-      <p class="eyebrow">Vraj Patel / playable portfolio</p>
+      <p class="eyebrow">Independent browser game / match 01</p>
       <h1 id="pixel-game-title">Court//Break</h1>
+      <p class="pixel-game__strap">Read the arc. Make the next touch useful.</p>
     </div>
     <div class="pixel-game__actions">
       <button class="pixel-game__button" type="button" data-game-mute>Sound off</button>
@@ -42,18 +43,24 @@ import { withBase } from '@/lib/paths';
     </div>
 
     <aside class="pixel-game__hud" aria-label="Match controls and score">
-      <div class="pixel-game__score" aria-label="Match score">
+      <div class="pixel-game__score" data-game-score aria-label="Match score">
         <div><span>Vraj</span><strong data-game-player-score>0</strong></div>
         <b>:</b>
         <div><span>CPU</span><strong data-game-cpu-score>0</strong></div>
         <small data-game-rally>Rally 1</small>
       </div>
       <div class="pixel-game__meter" data-game-meter style="--meter: 0%">
-        <span>Special meter</span><i></i>
+        <span>Attack power <b data-game-power>0% weak</b></span>
+        <i aria-hidden="true"></i>
+        <small data-game-power-guide>Sweet spot 36–75% · release Shift to attack</small>
       </div>
       <p class="pixel-game__phase" data-game-phase>serve</p>
+      <p class="pixel-game__touch" data-game-touch>Touch 0 / 3 · serve</p>
+      <p class="pixel-game__timing" data-game-timing>Timing: jump into the attack window</p>
+      <p class="pixel-game__readout" data-game-contact>Contact window ready</p>
+      <p class="pixel-game__readout" data-game-fault>Rally live</p>
       <p class="pixel-game__status" data-game-status role="status" aria-live="polite">
-        Serve to start the rally. Press Space.
+        Serve from the baseline. Press Space to start the rally.
       </p>
       <button
         class="pixel-game__button pixel-game__button--accent pixel-game__start"
@@ -63,12 +70,18 @@ import { withBase } from '@/lib/paths';
         Start match
       </button>
       <div class="pixel-game__controls">
-        <p><kbd>A</kbd><kbd>D</kbd> move <kbd>W</kbd> jump</p>
-        <p><kbd>RMB</kbd> pass / set <kbd>LMB</kbd> spike / block</p>
-        <p><kbd>SHIFT</kbd> + <kbd>LMB</kbd> special shot <kbd>ESC</kbd> pause</p>
+        <p class="pixel-game__controls-title">ONE-HAND KEYBOARD</p>
+        <p>
+          <kbd>A</kbd><kbd>D</kbd><span>move</span><kbd>W</kbd><span>jump</span><kbd>S</kbd><span
+            >fast drop</span
+          >
+        </p>
+        <p><kbd>SPACE</kbd><span>serve / bump / set</span></p>
+        <p><kbd>SHIFT</kbd><span>hold + release to spike</span></p>
+        <p><kbd>ENTER</kbd><span>alternate touch</span><kbd>ESC</kbd><span>pause</span></p>
       </div>
       <p class="pixel-game__note">
-        Desktop keyboard and mouse controls are required for the full match.
+        Keep your left hand on WASD, Space, and Shift. The portfolio remains available at any time.
       </p>
     </aside>
   </div>
@@ -110,6 +123,13 @@ import { withBase } from '@/lib/paths';
     font-family: var(--font-display);
     font-size: clamp(1.6rem, 4vw, 3.25rem);
     letter-spacing: -0.05em;
+  }
+  .pixel-game__strap {
+    margin-top: 0.35rem !important;
+    color: #9baabd;
+    font: 0.72rem var(--font-mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
   }
   .pixel-game__actions,
   .pixel-game__result-actions {
@@ -184,6 +204,7 @@ import { withBase } from '@/lib/paths';
     gap: 0.6rem;
     padding-bottom: 1rem;
     border-bottom: 1px solid rgba(243, 239, 230, 0.18);
+    transition: opacity 0.3s ease;
   }
   .pixel-game__score div {
     display: grid;
@@ -196,6 +217,15 @@ import { withBase } from '@/lib/paths';
     font: 0.62rem var(--font-mono);
     letter-spacing: 0.08em;
     text-transform: uppercase;
+  }
+  .pixel-game__meter span {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+  .pixel-game__meter b {
+    color: #f3efe6;
+    font: inherit;
   }
   .pixel-game__score strong {
     color: #f6d365;
@@ -214,12 +244,43 @@ import { withBase } from '@/lib/paths';
     gap: 0.45rem;
   }
   .pixel-game__meter i {
+    position: relative;
     display: block;
     height: 0.4rem;
     overflow: hidden;
-    background: rgba(243, 239, 230, 0.15);
+    background: linear-gradient(
+      90deg,
+      #5f7488 0 35%,
+      #70d7df 35% 75%,
+      #f6d365 75% 88%,
+      #ff8a65 88% 100%
+    );
+  }
+  .pixel-game__meter i::before {
+    position: absolute;
+    z-index: 2;
+    inset: 0;
+    background:
+      linear-gradient(
+        90deg,
+        transparent 34.7%,
+        rgba(5, 13, 22, 0.8) 34.7% 35.3%,
+        transparent 35.3%
+      ),
+      linear-gradient(
+        90deg,
+        transparent 74.7%,
+        rgba(5, 13, 22, 0.8) 74.7% 75.3%,
+        transparent 75.3%
+      ),
+      linear-gradient(90deg, transparent 87.7%, rgba(5, 13, 22, 0.8) 87.7% 88.3%, transparent 88.3%);
+    content: '';
   }
   .pixel-game__meter i::after {
+    position: absolute;
+    z-index: 1;
+    top: 0;
+    left: 0;
     display: block;
     width: var(--meter);
     height: 100%;
@@ -227,10 +288,28 @@ import { withBase } from '@/lib/paths';
     content: '';
     transition: width 180ms linear;
   }
+  .pixel-game__power-guide,
+  .pixel-game__meter small {
+    color: #71869b;
+    font: 0.64rem/1.4 var(--font-mono);
+    letter-spacing: 0.03em;
+  }
   .pixel-game__phase {
     color: #f6d365;
     font: 0.7rem var(--font-mono);
     letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+  .pixel-game__touch {
+    color: #f3efe6;
+    font: 0.68rem var(--font-mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .pixel-game__readout {
+    color: #9baabd;
+    font: 0.62rem var(--font-mono);
+    letter-spacing: 0.08em;
     text-transform: uppercase;
   }
   .pixel-game__status {
@@ -246,19 +325,31 @@ import { withBase } from '@/lib/paths';
     display: grid;
     gap: 0.6rem;
     color: #9baabd;
-    font: 0.62rem/1.5 var(--font-mono);
+    font: 0.75rem/1.5 var(--font-mono);
     text-transform: uppercase;
+  }
+  .pixel-game__controls-title {
+    color: #f6d365;
+    font-size: 0.68rem;
+    letter-spacing: 0.14em;
   }
   .pixel-game__controls kbd {
     display: inline-grid;
-    min-width: 1.4rem;
-    min-height: 1.4rem;
+    min-width: 2rem;
+    min-height: 1.9rem;
     place-items: center;
-    margin-right: 0.2rem;
+    margin-right: 0.35rem;
     border: 1px solid rgba(243, 239, 230, 0.3);
     border-radius: 0.2rem;
+    background: rgba(5, 13, 22, 0.42);
     color: #f3efe6;
-    font: inherit;
+    font: 700 0.72rem var(--font-mono);
+    letter-spacing: 0.02em;
+    padding: 0 0.35rem;
+  }
+  .pixel-game__controls span {
+    display: inline-block;
+    margin-right: 0.7rem;
   }
   .pixel-game__note {
     margin-top: auto;
@@ -278,6 +369,9 @@ import { withBase } from '@/lib/paths';
     background: rgba(5, 13, 22, 0.95);
     text-align: center;
     transform: translate(-50%, -50%);
+  }
+  .pixel-game__result[hidden] {
+    display: none;
   }
   .pixel-game__result h2 {
     color: #f6d365;

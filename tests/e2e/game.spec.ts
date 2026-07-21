@@ -19,6 +19,11 @@ test('full game starts and accepts desktop rally controls', async ({ page }) => 
   await page.keyboard.press('Space');
   await expect(game.locator('[data-game-phase]')).toHaveText('cpu receive');
   await expect(game.locator('[data-game-player-score]')).toHaveText('0');
+  await expect(game.locator('[data-game-meter]')).toBeVisible();
+  await expect(game.locator('[data-game-power]')).toContainText('0%');
+  await expect(game.locator('.pixel-game__controls')).toContainText('ONE-HAND KEYBOARD');
+  await expect(game.locator('.pixel-game__controls')).toContainText('SHIFT');
+  await expect(game.locator('.pixel-game__controls')).not.toContainText('RMB');
   await page.keyboard.down('d');
   await page.waitForTimeout(80);
   await page.keyboard.up('d');
@@ -28,8 +33,18 @@ test('full game starts and accepts desktop rally controls', async ({ page }) => 
   await expect(game.locator('[data-game-status]')).not.toContainText('paused');
 });
 
+test('CPU completes its return sequence and hands the rally back', async ({ page }) => {
+  await page.goto('/game');
+  const game = page.locator('[data-pixel-game]');
+  await game.getByRole('button', { name: 'Start match' }).click();
+  await page.keyboard.press('Space');
+  await expect(game.locator('[data-game-phase]')).toHaveText('player receive', { timeout: 6000 });
+});
+
 test('homepage full-game link points to the dedicated route', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Play Volleyball' }).last().click();
-  await expect(page.getByRole('link', { name: 'Open full game' })).toHaveAttribute('href', '/game');
+  await expect(page.getByRole('link', { name: 'Play Volleyball' }).last()).toHaveAttribute(
+    'href',
+    '/game',
+  );
 });

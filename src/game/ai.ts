@@ -8,6 +8,7 @@ export interface CpuDecision {
   x: number;
   intent: ContactIntent | null;
   roll: number;
+  power: number;
 }
 
 export function chooseCpuDecision(
@@ -16,18 +17,24 @@ export function chooseCpuDecision(
 ): CpuDecision {
   const roll = random();
   if (state.phase === 'cpu-receive') {
-    return { state: 'receive', x: clampCourtX(state.ball.x, 'right'), intent: 'pass', roll };
+    return {
+      state: 'receive',
+      x: clampCourtX(state.ball.x, 'right'),
+      intent: 'pass',
+      roll,
+      power: 55,
+    };
   }
   if (state.phase === 'cpu-set') {
-    return { state: 'set', x: 0.72, intent: 'set', roll };
+    return { state: 'set', x: 0.72, intent: 'set', roll, power: 55 };
   }
   if (state.phase === 'cpu-attack') {
-    return { state: 'attack', x: 0.66, intent: 'attack', roll };
+    return { state: 'attack', x: 0.66, intent: 'attack', roll, power: 62 };
   }
   if (state.phase === 'player-attack') {
-    return { state: 'block', x: 0.56, intent: 'block', roll };
+    return { state: 'block', x: 0.56, intent: 'block', roll, power: 48 };
   }
-  return { state: 'observe', x: state.cpu.x, intent: null, roll };
+  return { state: 'observe', x: state.cpu.x, intent: null, roll, power: 0 };
 }
 
 export function applyCpuDecision(state: MatchState, decision: CpuDecision): MatchState {

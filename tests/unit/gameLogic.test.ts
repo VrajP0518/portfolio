@@ -6,20 +6,31 @@ import {
   createMatchState,
   isMatchOver,
   qualityForRoll,
+  randomForState,
   resolvePoint,
+  updateAttackCharge,
 } from '../../src/game/matchLogic';
 import {
+  canContact,
+  attackTimingFor,
+  CPU_BASELINE_X,
+  COURT_BOUNDS,
+  createTrajectoryPlan,
+  GRAVITY,
   isFloorContact,
   isNetCollision,
   isOutOfBounds,
   launchBall,
+  powerBandFor,
+  PLAYER_BASELINE_X,
+  SERVE_DEPTH,
   stepBall,
 } from '../../src/game/physics';
 import { createGameRandom } from '../../src/game/random';
 import type { MatchState } from '../../src/game/types';
 
-describe('pixel volleyball match logic', () => {
-  it('walks a guided serve through the player and CPU rally phases', () => {
+describe('Court//Break match logic', () => {
+  it('walks a legal player rally through serve, pass, set, and attack', () => {
     let state = createMatchState(7);
     state = applyContact(state, 'player', 'serve', 0.9);
     expect(state.phase).toBe('cpu-receive');
@@ -34,7 +45,7 @@ describe('pixel volleyball match logic', () => {
     expect(applyContact(state, 'player', 'attack', 0.9).phase).toBe('cpu-receive');
   });
 
-  it('resolves faults and uses the opposite point winner', () => {
+  it('resolves a missed contact for the opposite side', () => {
     const state = { ...createMatchState(7), rally: 2 };
     const next = applyContact(state, 'player', 'serve', 0.01);
     expect(next.phase).toBe('point');
@@ -53,6 +64,21 @@ describe('pixel volleyball match logic', () => {
     expect(next.phase).toBe('serve');
     expect(next.rally).toBe(2);
     expect(next.playerScore).toBe(1);
+    expect(next.attackCharge.percent).toBe(0);
+    expect(next.player.x).toBe(PLAYER_BASELINE_X);
+    expect(next.player.y).toBe(0);
+    expect(next.cpu.x).toBe(CPU_BASELINE_X);
+    expect(next.ball.y).toBe(SERVE_DEPTH);
+    expect(next.serveSide).toBe('player');
+    expect(advanceAfterPoint(resolvePoint(createMatchState(), 'cpu')).serveSide).toBe('cpu');
+    expect(advanceAfterPoint(resolvePoint(createMatchState(), 'cpu')).ball.x).toBe(CPU_BASELINE_X);
+  });
+
+  it('allows the machine to serve after it wins a point', () => {
+    const state = advanceAfterPoint(resolvePoint(createMatchState(), 'cpu'));
+    const next = applyContact(state, 'cpu', 'serve', 0.9);
+    expect(next.phase).toBe('player-receive');
+    expect(next.serveSide).toBe('cpu');
   });
 
   it('keeps seeded CPU decisions reproducible', () => {
@@ -62,31 +88,161 @@ describe('pixel volleyball match logic', () => {
     );
   });
 
-  it('classifies contact quality and special meter usage', () => {
-    expect(qualityForRoll(0.01)).toBe('fault');
-    expect(qualityForRoll(0.9)).toBe('clean');
-    let state: MatchState = { ...createMatchState(), phase: 'player-attack', specialMeter: 100 };
-    state = applyContact(state, 'player', 'special', 0.9, true);
-    expect(state.specialMeter).toBe(0);
+  it('advances the seeded contact stream between touches', () => {
+    const state = createMatchState(3);
+    expect(randomForState(state)()).not.toBe(
+      randomForState({ ...state, ball: { ...state.ball, contactCount: 1 } })(),
+    );
+  });
+
+  it('classifies the attack power bands and emits charge state', () => {
+    expect(powerBandFor(20)).toBe('weak');
+    expect(powerBandFor(65)).toBe('sweet-spot');
+    expect(powerBandFor(80)).toBe('aggressive');
+    expect(powerBandFor(100)).toBe('overhit');
+    const state = updateAttackCharge(createMatchState(), true, 80);
+    expect(state.attackCharge).toMatchObject({ active: true, percent: 80, band: 'aggressive' });
   });
 });
 
-describe('pixel volleyball physics', () => {
-  it('launches and advances a ball through an arc', () => {
-    const ball = launchBall(
-      createMatchState().ball,
-      { x: 0.2, y: 0.6, z: 0.1 },
-      { x: 0.75, y: 0.55, z: 0.1 },
-      'attack',
+describe('Court//Break physics', () => {
+  it('creates a grounded spike trajectory that is deliberately below the net', () => {
+    const plan = createTrajectoryPlan('player', 'attack', { x: 0.38, y: 0.58, z: 0.15 }, 65, false);
+    expect(plan.type).toBe('grounded-spike');
+    expect(plan.to.x).toBeLessThan(0.5);
+  });
+
+  it('starts every player serve from the baseline contact point', () => {
+    const plan = createTrajectoryPlan(
+      'player',
+      'serve',
+      { x: PLAYER_BASELINE_X, y: SERVE_DEPTH, z: 0.16 },
+      65,
     );
-    const next = stepBall(ball, 100);
-    expect(next.x).toBeGreaterThan(ball.x);
-    expect(next.spin).toBeGreaterThan(ball.spin);
+    expect(plan.from).toEqual({ x: PLAYER_BASELINE_X, y: SERVE_DEPTH, z: 0.16 });
+    expect(plan.to.x).toBeGreaterThan(0.5);
+  });
+
+  it('creates a jumping spike that targets the opponent court', () => {
+    const plan = createTrajectoryPlan('player', 'attack', { x: 0.42, y: 0.58, z: 0.55 }, 65, true);
+    expect(plan.type).toBe('jump-spike');
+    expect(plan.to.x).toBeGreaterThan(0.5);
+  });
+
+  it('keeps standard CPU touches inside the playable court', () => {
+    const from = { x: 0.72, y: 0.58, z: 0.2 };
+    const pass = createTrajectoryPlan('cpu', 'pass', from, 55);
+    const set = createTrajectoryPlan('cpu', 'set', from, 55);
+    const attack = createTrajectoryPlan('cpu', 'attack', from, 62, true);
+    expect(isOutOfBounds(pass.to)).toBe(false);
+    expect(isOutOfBounds(set.to)).toBe(false);
+    expect(isOutOfBounds(attack.to)).toBe(false);
+    expect(attack.type).toBe('jump-spike');
+    const setEndVerticalVelocity =
+      (set.to.z - set.from.z) / set.duration +
+      (GRAVITY * set.duration) / 2 -
+      GRAVITY * set.duration;
+    expect(setEndVerticalVelocity).toBeLessThan(0);
+  });
+
+  it('keeps a bump/pass high and safe', () => {
+    const plan = createTrajectoryPlan('player', 'pass', { x: 0.24, y: 0.58, z: 0.15 }, 55);
+    expect(plan.type).toBe('pass');
+    expect(plan.to.z).toBeGreaterThan(0.2);
+    expect(plan.to.z).toBeLessThan(0.35);
+    expect(plan.to.x).toBeLessThan(0.5);
+  });
+
+  it('allows a controlled second-ball attack after a dig', () => {
+    const state = {
+      ...createMatchState(),
+      phase: 'player-set' as const,
+      ball: {
+        ...createMatchState().ball,
+        x: 0.36,
+        y: 0.5,
+        z: 0.32,
+        vx: 0.18,
+      },
+    };
+    expect(applyContact(state, 'player', 'attack', 0.9).phase).toBe('cpu-receive');
+  });
+
+  it('classifies the airborne attack timing window', () => {
+    const player = { ...createMatchState().player, x: 0.42, y: 0.8 };
+    const ball = { ...createMatchState().ball, x: 0.42, y: 0.58, z: 0.55, vx: 0.1 };
+    expect(attackTimingFor(ball, player)).toBe('sweet-spot');
+    expect(attackTimingFor({ ...ball, z: 0.72 }, player)).toBe('early');
+    expect(attackTimingFor({ ...ball, z: 0.35 }, player)).toBe('late');
+  });
+
+  it('makes maximum airborne power an out-of-bounds trajectory', () => {
+    const plan = createTrajectoryPlan('player', 'attack', { x: 0.42, y: 0.58, z: 0.55 }, 100, true);
+    expect(plan.type).toBe('overhit');
+    expect(isOutOfBounds(plan.to)).toBe(true);
   });
 
   it('detects net, floor, and out-of-bounds contacts', () => {
     expect(isNetCollision({ x: 0.45, y: 0.4, z: 0.2 }, { x: 0.55, y: 0.4, z: 0.2 })).toBe(true);
+    expect(isNetCollision({ x: 0.45, y: 0.4, z: 0.4 }, { x: 0.55, y: 0.4, z: 0.4 })).toBe(false);
     expect(isFloorContact({ x: 0.3, y: 0.76, z: 0.01 })).toBe(true);
+    expect(isFloorContact({ x: 0.42, y: 0.48, z: 0.01 })).toBe(true);
     expect(isOutOfBounds({ x: 1.02, y: 0.5, z: 0 })).toBe(true);
+    expect(isOutOfBounds({ x: COURT_BOUNDS.minX - 0.001, y: 0.5, z: 0 })).toBe(true);
+  });
+
+  it('requires an incoming ball to be inside the contact window', () => {
+    const ball = launchBall(
+      createMatchState().ball,
+      createTrajectoryPlan('cpu', 'attack', { x: 0.8, y: 0.58, z: 0.15 }, 62, false),
+    );
+    const player = { ...createMatchState().player, x: 0.24 };
+    expect(canContact({ ...ball, x: 0.24, z: 0.2 }, player, 'player', 'pass')).toBe(true);
+    expect(canContact({ ...ball, x: 0.8, z: 0.2 }, player, 'player', 'pass')).toBe(false);
+  });
+
+  it("allows setters to receive their own side's setup arc", () => {
+    const playerPass = launchBall(
+      createMatchState().ball,
+      createTrajectoryPlan('player', 'pass', { x: 0.24, y: 0.58, z: 0.15 }, 55),
+    );
+    const cpuPass = launchBall(
+      createMatchState().ball,
+      createTrajectoryPlan('cpu', 'pass', { x: 0.72, y: 0.58, z: 0.15 }, 55),
+    );
+    expect(playerPass.vx).toBeGreaterThan(0);
+    expect(cpuPass.vx).toBeLessThan(0);
+    expect(
+      canContact(
+        { ...playerPass, x: 0.3, y: 0.54, z: 0.25 },
+        { ...createMatchState().player, x: 0.3 },
+        'player',
+        'set',
+      ),
+    ).toBe(true);
+    expect(
+      canContact(
+        { ...cpuPass, x: 0.65, y: 0.54, z: 0.25 },
+        { ...createMatchState().cpu, x: 0.65 },
+        'cpu',
+        'set',
+      ),
+    ).toBe(true);
+  });
+
+  it('advances a launched ball and decays spin', () => {
+    const ball = launchBall(
+      createMatchState().ball,
+      createTrajectoryPlan('player', 'pass', { x: 0.2, y: 0.58, z: 0.15 }, 55),
+    );
+    const next = stepBall(ball, 100);
+    expect(next.x).toBeGreaterThan(ball.x);
+    expect(next.spin).toBeLessThan(ball.spin);
+  });
+
+  it('keeps TypeScript consumers compatible with a concrete MatchState', () => {
+    const state: MatchState = createMatchState();
+    expect(qualityForRoll(0.9)).toBe('clean');
+    expect(state.lastOutcome).toBe('in-play');
   });
 });
