@@ -5,9 +5,9 @@ export const profile = {
   initials: 'VP',
   role: 'Data Analyst & Software Engineer',
   eyebrow: 'Vraj Patel - Computer Science',
-  headline: 'I build software that makes complicated work feel simple.',
+  headline: 'I build software for messy work.',
   introduction:
-    'I design and build polished desktop apps, data products, machine-learning systems, internal tools, and web experiences.',
+    'I build desktop apps, data products, machine-learning systems, internal tools, and web experiences.',
   shortBio: 'Computer science student and Data Analyst in Toronto',
   email: 'vrajp0518@gmail.com',
   location: 'Toronto, Canada',
@@ -29,7 +29,7 @@ export const profileLinks = {
 } as const;
 
 export const siteMeta = {
-  title: `${profile.name} — ${profile.role}`,
+  title: `${profile.name} | ${profile.role}`,
   description:
     'Portfolio of Vraj Patel, a computer science student building desktop applications, web products, machine-learning systems, and operational tools.',
   language: 'en-CA',

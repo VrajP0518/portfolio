@@ -193,7 +193,7 @@ function updateHud(root: HTMLElement, state: MatchState) {
     ? 'PRECISION MODE · time slowed · release when the ring is cyan'
     : state.phase === 'player-set'
       ? 'Shift: direct attack now · Space: set near net'
-      : 'Sweet spot 36–75% · release Shift to attack';
+      : 'Sweet spot 36 to 75% · release Shift to attack';
   root.querySelector<HTMLElement>('[data-game-contact]')!.textContent = state.contactQuality
     ? `Contact ${state.contactQuality}`
     : 'Contact window ready';
@@ -227,7 +227,7 @@ function touchForState(state: MatchState) {
   if (state.phase === 'player-receive') return 'Touch 1 / 3 · dig / pass';
   if (state.phase === 'player-set') return 'Touch 2 / 3 · set or direct attack';
   if (state.phase === 'player-attack') return 'Touch 3 / 3 · spike';
-  if (state.phase.startsWith('cpu-')) return 'CPU transition · read the next touch';
+  if (state.phase.startsWith('cpu-')) return 'CPU transition: read the next touch';
   return 'Rally transition';
 }
 
@@ -249,7 +249,7 @@ function statusForState(state: MatchState) {
   if (state.attackCharge.active)
     return 'Precision mode is slowing the rally. Jump, watch the ring, then release Shift when it turns cyan.';
   if (state.phase === 'serve' && state.serveSide === 'cpu')
-    return 'Machine serves next. Get ready to receive — the rally starts shortly.';
+    return 'Machine serves next. Get ready to receive. The rally starts shortly.';
   if (state.phase === 'serve')
     return 'Serve from the baseline. Movement is locked until you start the rally.';
   if (state.phase === 'player-receive')

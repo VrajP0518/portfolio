@@ -6,7 +6,7 @@ import { profile, profileLinks } from '@/data/profile';
 ---
 
 <BaseLayout
-  title={`Contact — ${profile.name}`}
+  title={`Contact | ${profile.name}`}
   description="Contact Vraj Patel about software development, product engineering, desktop applications, data, and machine-learning work."
   activePage="contact"
 >
@@ -14,14 +14,12 @@ import { profile, profileLinks } from '@/data/profile';
     <div class="contact-hero-grid shell">
       <div>
         <p class="eyebrow">05 / Contact</p>
-        <h1 class="display-title" id="contact-page-title">
-          Good software starts with a useful conversation.
-        </h1>
+        <h1 class="display-title" id="contact-page-title">Tell me what needs building.</h1>
       </div>
       <div class="contact-intro">
         <p class="lede">
-          If you’re hiring, building a thoughtful product, or untangling a complicated workflow, I’d
-          be glad to hear what you’re working on.
+          If you are hiring, building a product, or untangling a workflow, send me the details and I
+          will get back to you.
         </p>
         <a class="button button--primary" href={profileLinks.email}>
           {profile.email}
@@ -64,7 +62,7 @@ import { profile, profileLinks } from '@/data/profile';
   <section class="contact-context page-section section-line" aria-labelledby="context-title">
     <div class="context-grid shell">
       <div>
-        <p class="section-index">A useful first message</p><h2 id="context-title">
+        <p class="section-index">A good first message</p><h2 id="context-title">
           Context makes the first rally better.
         </h2>
       </div>

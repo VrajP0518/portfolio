@@ -8,7 +8,8 @@ test('home page is recruiter-readable and free of console errors', async ({ page
   page.on('pageerror', (error) => errors.push(error.message));
 
   await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('complicated work');
+  await expect(page).toHaveTitle('Vraj Patel | Data Analyst & Software Engineer');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('messy work');
   await expect(page.getByRole('link', { name: 'Explore selected work' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'PULSE' }).first()).toBeVisible();
   expect(errors).toEqual([]);
@@ -114,7 +115,7 @@ test('reduced-motion mode exposes content without animation', async ({ page }) =
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
   await expect(
-    page.getByRole('heading', { name: 'Products built from the problem out.' }),
+    page.getByRole('heading', { name: 'Projects with a clear job to do.' }),
   ).toBeVisible();
   await expect(page.getByRole('link', { name: 'Play Volleyball' }).last()).toHaveAttribute(
     'href',

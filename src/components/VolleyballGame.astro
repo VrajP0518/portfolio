@@ -507,7 +507,7 @@ const ballVariants = [1, 2, 3].map((index) =>
         this.pauseButton.textContent = this.paused ? 'Resume' : 'Pause';
         this.pauseButton.setAttribute('aria-pressed', String(this.paused));
       }
-      this.setStatus(this.paused ? 'Game paused.' : 'Back on court. Make the next contact.');
+      this.setStatus(this.paused ? 'Game paused.' : 'Back on court. Choose the next contact.');
       if (
         !this.paused &&
         (this.state.phase === 'cpu-receive' ||

@@ -7,7 +7,7 @@ export const recruiterSummary = [
   {
     index: '02',
     title: 'Desktop & web applications',
-    description: 'From local-first tools to polished, responsive web experiences.',
+    description: 'From local-first tools to responsive web experiences.',
   },
   {
     index: '03',
@@ -31,7 +31,7 @@ export const capabilityGroups = [
   {
     title: 'Frontend engineering',
     description:
-      'Accessible, responsive interfaces with clear information architecture and purposeful motion.',
+      'Accessible, responsive interfaces with clear information architecture and motion that shows state changes.',
     technologies: ['React', 'Astro', 'HTML', 'CSS'],
   },
   {

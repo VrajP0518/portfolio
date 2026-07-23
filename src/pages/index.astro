@@ -22,7 +22,7 @@ const projects = (await getCollection('projects'))
       <div class="hero-copy">
         <p class="eyebrow">{profile.eyebrow}</p>
         <h1 id="hero-title">
-          I build software that makes <span>complicated work</span> feel simple.
+          I build software for <span>messy work.</span>
         </h1>
         <p class="hero-lede">{profile.introduction}</p>
         <div class="button-row hero-actions">
@@ -85,7 +85,7 @@ const projects = (await getCollection('projects'))
       <SectionHeading
         headingId="work-title"
         index="01 / Selected work"
-        title="Products built from the problem out."
+        title="Projects with a clear job to do."
         description="Five case studies across desktop software, machine learning, simulation, developer tools, and operational automation."
       />
       <div class="featured-projects">
@@ -111,7 +111,7 @@ const projects = (await getCollection('projects'))
         headingId="more-work-title"
         index="02 / More experiments"
         title="Earlier and ongoing work."
-        description="Smaller public repositories that show range, curiosity, and continued iteration."
+        description="Smaller repositories and experiments outside the featured case studies."
       />
       <div class="more-work-list">
         {
@@ -159,7 +159,7 @@ const projects = (await getCollection('projects'))
         <p>
           My work crosses desktop applications, web products, machine learning, data, and
           operational automation. Volleyball keeps the same ideas close: timing, communication, and
-          making the next touch useful for the whole team.
+          giving the team a better next option.
         </p>
         <a class="text-link" href={withBase('/about')}
           >More about my path <Icon name="arrow" size={15} /></a

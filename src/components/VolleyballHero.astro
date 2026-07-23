@@ -405,7 +405,7 @@ const { interactive = false } = Astro.props;
       this.setRallyPhase(this.rallyPhase);
       if (this.status)
         this.status.textContent = this.rallyMode
-          ? 'Rally Mode on. Serve to begin the guided journey.'
+          ? 'Rally Mode on. Serve to begin the guided tour.'
           : 'Rally Mode off. Normal navigation remains available.';
     };
 
@@ -712,7 +712,7 @@ const { interactive = false } = Astro.props;
       this.dataset.serveType = type;
       this.setCaption(type === 'float' ? 'Float serve' : 'Spin serve');
       if (this.status)
-        this.status.textContent = `${type === 'float' ? 'Float' : 'Spin'} serve — landing at ${destination}.`;
+        this.status.textContent = `${type === 'float' ? 'Float' : 'Spin'} serve. Landing at ${destination}.`;
 
       if (this.reducedMotion.matches) {
         await this.swapBall();

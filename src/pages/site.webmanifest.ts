@@ -4,7 +4,7 @@ import { withBase } from '@/lib/paths';
 
 export const GET: APIRoute = () => {
   const manifest = {
-    name: `${profile.name} — Portfolio`,
+    name: `${profile.name} Portfolio`,
     short_name: profile.name,
     description: profile.shortBio,
     start_url: withBase('/'),

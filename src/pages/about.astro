@@ -9,7 +9,7 @@ import { profile, profileLinks } from '@/data/profile';
 ---
 
 <BaseLayout
-  title={`About & Experience — ${profile.name}`}
+  title={`About & Experience | ${profile.name}`}
   description="About Vraj Patel: a Toronto computer science student, software developer, product builder, and volleyball coach."
   activePage="about"
 >
@@ -22,7 +22,7 @@ import { profile, profileLinks } from '@/data/profile';
       <div>
         <p class="eyebrow">02 / About & experience</p>
         <h1 class="display-title" id="about-page-title">
-          Curious enough to explore.<br /><span>Practical enough to ship.</span>
+          I build software for real work.<br /><span>Then I test it.</span>
         </h1>
       </div>
       <div class="about-intro">
@@ -39,9 +39,7 @@ import { profile, profileLinks } from '@/data/profile';
           >
             View résumé <Icon name="arrow" size={16} />
           </a>
-          <a class="button" href={profileLinks.email}
-            >Start a conversation <Icon name="mail" size={16} /></a
-          >
+          <a class="button" href={profileLinks.email}>Email me <Icon name="mail" size={16} /></a>
         </div>
       </div>
     </div>
@@ -72,7 +70,7 @@ import { profile, profileLinks } from '@/data/profile';
           <h3>Volleyball keeps the team in the frame.</h3>
           <p>
             Coaching reinforces the same habits I value in software: read the system, communicate
-            early, make the next touch useful, and keep adapting through a long rally.
+            early, create a better next option, and keep adapting through a long rally.
           </p>
         </div>
         <div class="rotation-court" aria-hidden="true">
@@ -100,8 +98,8 @@ import { profile, profileLinks } from '@/data/profile';
       <SectionHeading
         headingId="experience-title"
         index="03 / Experience"
-        title="Work shaped by ownership."
-        description="Professional, team, and customer-facing experience—with private operational work described only at a public-safe level."
+        title="What I owned."
+        description="Professional, team, and customer-facing experience, with private operational work described only at a public-safe level."
       />
 
       <div class="timeline">
@@ -156,8 +154,8 @@ import { profile, profileLinks } from '@/data/profile';
       <SectionHeading
         headingId="working-title"
         index="04 / Working areas"
-        title="Broad range, grounded in products."
-        description="The stack changes with the problem. The habits—clear boundaries, useful states, evidence, and maintainable delivery—stay consistent."
+        title="Different tools. Concrete work."
+        description="The stack changes with the problem. The habits stay consistent: clear boundaries, useful states, evidence, and maintainable delivery."
       />
       <div class="working-grid">
         {

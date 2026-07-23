@@ -12,7 +12,7 @@ export const experience: ExperienceEntry[] = [
   {
     role: 'Data Analyst (Co-op)',
     organization: 'Memofix',
-    dateRange: 'May 2026 — Aug 2026',
+    dateRange: 'May 2026 to Aug 2026',
     summary:
       'Building internal software and automation that make warehouse, shipping, and operational data easier to use.',
     contributions: [
@@ -26,7 +26,7 @@ export const experience: ExperienceEntry[] = [
   {
     role: 'Volleyball Head Coach',
     organization: 'Markham Revolution Volleyball Club',
-    dateRange: 'May 2024 — Present',
+    dateRange: 'May 2024 to Present',
     summary:
       'Coaching competitive teams with an emphasis on technical growth, communication, and trust.',
     contributions: [
@@ -38,7 +38,7 @@ export const experience: ExperienceEntry[] = [
   {
     role: 'Sales Floor Associate & People Greeter',
     organization: 'Walmart',
-    dateRange: 'Aug 2021 — Sep 2022',
+    dateRange: 'Aug 2021 to Sep 2022',
     summary:
       'Supported customers and coordinated with associates in a fast-moving retail environment.',
     contributions: [

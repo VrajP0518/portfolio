@@ -72,7 +72,7 @@ const websiteSchema = {
     <meta property="og:image" content={socialImage} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content={`${profile.name} — ${profile.role}`} />
+    <meta property="og:image:alt" content={`${profile.name} | ${profile.role}`} />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
@@ -94,7 +94,7 @@ const websiteSchema = {
         link.addEventListener('click', () => {
           const address = decodeURIComponent(link.href.slice(7).split('?')[0] ?? '');
           link.dataset.mailtoState = 'copied';
-          link.title = `${address} copied — opening your mail app`;
+          link.title = `${address} copied - opening your mail app`;
           void navigator.clipboard?.writeText(address).catch(() => undefined);
           window.setTimeout(() => {
             delete link.dataset.mailtoState;

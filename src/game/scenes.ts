@@ -125,7 +125,7 @@ export class TitleScene extends Phaser.Scene {
       })
       .setOrigin(0.5);
     this.add
-      .text(GAME_WIDTH / 2, 498, 'Move. Read the arc. Make the next touch useful.', {
+      .text(GAME_WIDTH / 2, 498, 'Move. Read the ball. Choose your touch.', {
         color: '#d5e5ff',
         fontFamily: 'monospace',
         fontSize: '18px',

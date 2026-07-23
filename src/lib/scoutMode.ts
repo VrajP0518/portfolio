@@ -193,28 +193,26 @@ export function getScoutStrengths(projects: ScoutProject[]): ScoutStrength[] {
     {
       key: 'product-development',
       label: 'Product-minded development',
-      description: 'Turns ambiguous workflows into clear, usable product surfaces.',
+      description: 'Builds interfaces around messy workflows and bounded data.',
       projectIds: ['pulse'],
     },
     {
       key: 'desktop-web',
       label: 'Desktop & web applications',
       description:
-        'Ships across native desktop shells, responsive web products, and typed interfaces.',
+        'Works across native desktop shells, responsive web products, and typed interfaces.',
       projectIds: ['pulse', 'linelens-sports'],
     },
     {
       key: 'machine-learning-data',
       label: 'Machine learning & data workflows',
-      description:
-        'Builds careful ingestion, modelling, evaluation, replay, and provenance surfaces.',
+      description: 'Keeps ingestion, modelling, evaluation, replay, and provenance visible.',
       projectIds: ['linelens-sports', 'autodrive'],
     },
     {
       key: 'automation-operations',
       label: 'Automation & operational tooling',
-      description:
-        'Makes repetitive work more dependable with validation, reporting, and automation.',
+      description: 'Reduces repetitive work with validation, reporting, and repeatable scripts.',
       projectIds: ['enterprise-operations-platform', 'autodrive'],
     },
   ];
