@@ -283,10 +283,14 @@ const { activePage = 'home' } = Astro.props;
   }
 
   .play-volleyball-link {
+    display: inline-flex;
     min-height: 2.75rem;
+    align-items: center;
+    gap: 0.4rem;
     padding: 0.5rem 0.7rem;
     border: 1px solid var(--line);
     border-radius: 999px;
+    white-space: nowrap;
   }
 
   .play-volleyball-link:hover,

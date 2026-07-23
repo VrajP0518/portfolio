@@ -21,6 +21,7 @@ import {
   isNetCollision,
   isOutOfBounds,
   launchBall,
+  NET_HEIGHT,
   powerBandFor,
   PLAYER_BASELINE_X,
   SERVE_DEPTH,
@@ -81,6 +82,13 @@ describe('Court//Break match logic', () => {
     expect(next.serveSide).toBe('cpu');
   });
 
+  it('makes practice mode forgiving without changing normal match rules', () => {
+    const normal = { ...createMatchState(7), rally: 2 };
+    const practice = { ...createMatchState(7, 'practice'), rally: 2 };
+    expect(applyContact(normal, 'player', 'serve', 0.01).phase).toBe('point');
+    expect(applyContact(practice, 'player', 'serve', 0.01).phase).toBe('cpu-receive');
+  });
+
   it('keeps seeded CPU decisions reproducible', () => {
     const state = { ...createMatchState(3), phase: 'cpu-attack' as const };
     expect(chooseCpuDecision(state, createGameRandom(99))).toEqual(
@@ -121,6 +129,7 @@ describe('Court//Break physics', () => {
     );
     expect(plan.from).toEqual({ x: PLAYER_BASELINE_X, y: SERVE_DEPTH, z: 0.16 });
     expect(plan.to.x).toBeGreaterThan(0.5);
+    expect(plan.to.z).toBeGreaterThanOrEqual(NET_HEIGHT);
   });
 
   it('creates a jumping spike that targets the opponent court', () => {
@@ -148,9 +157,26 @@ describe('Court//Break physics', () => {
   it('keeps a bump/pass high and safe', () => {
     const plan = createTrajectoryPlan('player', 'pass', { x: 0.24, y: 0.58, z: 0.15 }, 55);
     expect(plan.type).toBe('pass');
-    expect(plan.to.z).toBeGreaterThan(0.2);
-    expect(plan.to.z).toBeLessThan(0.35);
+    expect(plan.to.z).toBeGreaterThan(0.3);
+    expect(plan.to.z).toBeLessThan(0.45);
     expect(plan.to.x).toBeLessThan(0.5);
+    expect(plan.to.x).toBe(plan.from.x);
+  });
+
+  it('sets toward a near-net attack pocket with bounded variation', () => {
+    const plan = createTrajectoryPlan(
+      'player',
+      'set',
+      { x: 0.29, y: 0.52, z: 0.38 },
+      55,
+      false,
+      0.02,
+    );
+    expect(plan.to.x).toBeGreaterThan(0.4);
+    expect(plan.to.x).toBeLessThan(0.5);
+    expect(createTrajectoryPlan('player', 'set', plan.from, 55, false, -0.02).to.x).not.toBe(
+      plan.to.x,
+    );
   });
 
   it('allows a controlled second-ball attack after a dig', () => {
@@ -201,6 +227,25 @@ describe('Court//Break physics', () => {
     expect(canContact({ ...ball, x: 0.8, z: 0.2 }, player, 'player', 'pass')).toBe(false);
   });
 
+  it('keeps a settled pass or set contactable after horizontal motion stops', () => {
+    const state = {
+      ...createMatchState(),
+      phase: 'player-attack' as const,
+      ball: {
+        ...createMatchState().ball,
+        x: 0.44,
+        y: 0.42,
+        z: 0.58,
+        vx: 0,
+        lastContact: 'set' as const,
+        lastContactSide: 'player' as const,
+        trajectory: 'set' as const,
+      },
+      player: { ...createMatchState().player, x: 0.42, y: 0.6 },
+    };
+    expect(canContact(state.ball, state.player, 'player', 'attack')).toBe(true);
+  });
+
   it("allows setters to receive their own side's setup arc", () => {
     const playerPass = launchBall(
       createMatchState().ball,
@@ -210,11 +255,13 @@ describe('Court//Break physics', () => {
       createMatchState().ball,
       createTrajectoryPlan('cpu', 'pass', { x: 0.72, y: 0.58, z: 0.15 }, 55),
     );
-    expect(playerPass.vx).toBeGreaterThan(0);
-    expect(cpuPass.vx).toBeLessThan(0);
+    const settledPlayerPass = { ...playerPass, lastContactSide: 'player' as const };
+    const settledCpuPass = { ...cpuPass, lastContactSide: 'cpu' as const };
+    expect(playerPass.vx).toBe(0);
+    expect(cpuPass.vx).toBe(0);
     expect(
       canContact(
-        { ...playerPass, x: 0.3, y: 0.54, z: 0.25 },
+        { ...settledPlayerPass, x: 0.3, y: 0.54, z: 0.25 },
         { ...createMatchState().player, x: 0.3 },
         'player',
         'set',
@@ -222,7 +269,7 @@ describe('Court//Break physics', () => {
     ).toBe(true);
     expect(
       canContact(
-        { ...cpuPass, x: 0.65, y: 0.54, z: 0.25 },
+        { ...settledCpuPass, x: 0.65, y: 0.54, z: 0.25 },
         { ...createMatchState().cpu, x: 0.65 },
         'cpu',
         'set',
@@ -236,7 +283,7 @@ describe('Court//Break physics', () => {
       createTrajectoryPlan('player', 'pass', { x: 0.2, y: 0.58, z: 0.15 }, 55),
     );
     const next = stepBall(ball, 100);
-    expect(next.x).toBeGreaterThan(ball.x);
+    expect(next.x).toBe(ball.x);
     expect(next.spin).toBeLessThan(ball.spin);
   });
 

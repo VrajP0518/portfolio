@@ -12,6 +12,7 @@ interface Props {
 }
 
 const { kind, title, accent = 'blue', compact = false, image = '' } = Astro.props;
+const isPrivateArtwork = kind === 'operations';
 const colors: Record<Accent, string> = {
   blue: '#4e8bff',
   yellow: '#f6d365',
@@ -27,7 +28,13 @@ const accentColor = colors[accent];
   style={`--art-accent:${accentColor}`}
 >
   {
-    image ? (
+    isPrivateArtwork ? (
+      <div class="project-art-private" role="img" aria-label={`${title}: public visuals withheld`}>
+        <span>Private work</span>
+        <strong>Public visuals withheld</strong>
+        <small>No safe screenshot available</small>
+      </div>
+    ) : image ? (
       <img
         class="project-art-image"
         src={withBase(image)}
@@ -291,65 +298,6 @@ const accentColor = colors[accent];
           </g>
         )}
 
-        {kind === 'operations' && (
-          <g>
-            <text x="146" y="96" class="svg-label">
-              SANITIZED WORKFLOW / 05
-            </text>
-            <path
-              d="M226 210H454M538 210H686M226 398H454M538 398H686M496 252v104"
-              fill="none"
-              stroke="#f3efe6"
-              stroke-opacity=".2"
-              stroke-width="2"
-              stroke-dasharray="6 8"
-            />
-            {[
-              { x: 186, y: 210, n: '01' },
-              { x: 496, y: 210, n: '02' },
-              { x: 726, y: 210, n: '03' },
-              { x: 186, y: 398, n: '04' },
-              { x: 496, y: 398, n: '05' },
-              { x: 726, y: 398, n: '06' },
-            ].map((p, index) => (
-              <g transform={`translate(${p.x} ${p.y})`}>
-                <rect
-                  x="-40"
-                  y="-40"
-                  width="80"
-                  height="80"
-                  rx={index === 4 ? 40 : 16}
-                  fill={index === 4 ? accentColor : '#132231'}
-                  fill-opacity={index === 4 ? '.9' : '1'}
-                  stroke="#f3efe6"
-                  stroke-opacity=".18"
-                />
-                <text
-                  y="5"
-                  text-anchor="middle"
-                  class:list={['svg-value', { 'dark-text': index === 4 }]}
-                >
-                  {p.n}
-                </text>
-              </g>
-            ))}
-            <rect
-              x="257"
-              y="492"
-              width="386"
-              height="54"
-              rx="27"
-              fill={accentColor}
-              fill-opacity=".12"
-              stroke={accentColor}
-              stroke-opacity=".4"
-            />
-            <text x="450" y="525" text-anchor="middle" class="svg-chip">
-              PRIVATE SYSTEM / PUBLIC-SAFE OVERVIEW
-            </text>
-          </g>
-        )}
-
         {kind === 'generic' && (
           <g>
             <text x="146" y="96" class="svg-label">
@@ -410,8 +358,8 @@ const accentColor = colors[accent];
     )
   }
   <figcaption>
-    <span>Conceptual system map</span>
-    <span>Not a product screenshot</span>
+    <span>{isPrivateArtwork ? 'Visuals withheld' : 'Conceptual system map'}</span>
+    <span>{isPrivateArtwork ? 'No public screenshot' : 'Not a product screenshot'}</span>
   </figcaption>
 </figure>
 
@@ -446,6 +394,34 @@ const accentColor = colors[accent];
     height: auto;
     aspect-ratio: 16 / 9;
     object-fit: cover;
+  }
+
+  .project-art-private {
+    display: grid;
+    min-height: 20rem;
+    align-content: center;
+    justify-items: center;
+    gap: 0.65rem;
+    padding: 2rem;
+    background:
+      linear-gradient(135deg, rgba(168, 179, 190, 0.08), transparent 55%), var(--ink-soft);
+    color: var(--muted);
+    text-align: center;
+  }
+
+  .project-art-private span,
+  .project-art-private small {
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .project-art-private strong {
+    color: var(--paper);
+    font-family: var(--font-display);
+    font-size: clamp(1.5rem, 3vw, 2.4rem);
+    letter-spacing: -0.04em;
   }
 
   figcaption {

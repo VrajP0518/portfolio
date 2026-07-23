@@ -4,6 +4,7 @@ import {
   type ContactIntent,
   type ContactQuality,
   type FaultType,
+  type GameDifficulty,
   type MatchResult,
   type MatchState,
   type PlayerState,
@@ -29,10 +30,14 @@ const cpuStart: PlayerState = {
   energy: 100,
 };
 
-export function createMatchState(seed = 0x51a7c0de): MatchState {
+export function createMatchState(
+  seed = 0x51a7c0de,
+  difficulty: GameDifficulty = 'normal',
+): MatchState {
   return {
     phase: 'serve',
     serveSide: 'player',
+    difficulty,
     playerScore: 0,
     cpuScore: 0,
     rally: 1,
@@ -136,7 +141,7 @@ export function applyContact(
   if (expected !== intent && !isSpecialAttack && !isDirectAttack && !isBlock) {
     return state;
   }
-  const quality = qualityForRoll(roll, state.rally === 1);
+  const quality = qualityForRoll(roll, state.rally === 1 || state.difficulty === 'practice');
   const fault = quality === 'fault' ? faultForContact(intent, roll) : null;
   const player = side === 'player' ? { ...state.player, action: intent } : state.player;
   const cpu = side === 'cpu' ? { ...state.cpu, action: intent } : state.cpu;

@@ -12,6 +12,7 @@ import {
   GAME_HEIGHT,
   GAME_WIDTH,
   type GameEvent,
+  type GameDifficulty,
   type MatchResult,
   type MatchState,
 } from './types';
@@ -71,6 +72,7 @@ export function mountVolleyballGame(root: HTMLElement): GameRuntime {
   game.events.on(GAME_EVENTS.result, resultListener);
 
   let startRequested = false;
+  let difficulty: GameDifficulty = 'normal';
   let startTimer = 0;
   const start = () => {
     startRequested = true;
@@ -87,7 +89,7 @@ export function mountVolleyballGame(root: HTMLElement): GameRuntime {
       startRequested = false;
       root.querySelector<HTMLElement>('[data-game-result]')?.setAttribute('hidden', '');
       if (game.scene.isActive('result')) game.scene.stop('result');
-      game.scene.start('match');
+      game.scene.start('match', { difficulty });
       mount.focus();
     }
   };
@@ -99,6 +101,11 @@ export function mountVolleyballGame(root: HTMLElement): GameRuntime {
   const onStart = () => start();
   const onPause = () => pause();
   const onMute = () => mute();
+  const onDifficulty = () => {
+    difficulty = difficulty === 'normal' ? 'practice' : 'normal';
+    root.querySelector<HTMLElement>('[data-game-difficulty]')!.textContent =
+      difficulty === 'practice' ? 'Practice: on' : 'Practice: off';
+  };
   const onRootClick = (event: Event) => {
     if ((event.target as HTMLElement | null)?.closest('[data-game-start]')) start();
   };
@@ -131,6 +138,7 @@ export function mountVolleyballGame(root: HTMLElement): GameRuntime {
   root.querySelector('[data-game-start]')?.addEventListener('click', onStart);
   root.querySelector('[data-game-pause]')?.addEventListener('click', onPause);
   root.querySelector('[data-game-mute]')?.addEventListener('click', onMute);
+  root.querySelector('[data-game-difficulty]')?.addEventListener('click', onDifficulty);
   root.addEventListener('click', onRootClick);
   window.addEventListener('keydown', onWindowKeydown);
   window.addEventListener('keyup', onWindowKeyup);
@@ -153,6 +161,7 @@ export function mountVolleyballGame(root: HTMLElement): GameRuntime {
       root.querySelector('[data-game-start]')?.removeEventListener('click', onStart);
       root.querySelector('[data-game-pause]')?.removeEventListener('click', onPause);
       root.querySelector('[data-game-mute]')?.removeEventListener('click', onMute);
+      root.querySelector('[data-game-difficulty]')?.removeEventListener('click', onDifficulty);
       root.removeEventListener('click', onRootClick);
       window.removeEventListener('keydown', onWindowKeydown);
       window.removeEventListener('keyup', onWindowKeyup);
@@ -173,13 +182,16 @@ function updateHud(root: HTMLElement, state: MatchState) {
   root.querySelector<HTMLElement>('[data-game-touch]')!.textContent = touchForState(state);
   root.querySelector<HTMLElement>('[data-game-timing]')!.textContent = timingForState(state);
   root.querySelector<HTMLElement>('[data-game-status]')!.textContent = statusForState(state);
+  root.toggleAttribute('data-game-precision', state.attackCharge.active);
   root
     .querySelector<HTMLElement>('[data-game-meter]')
     ?.style.setProperty('--meter', `${state.attackCharge.percent}%`);
   root.querySelector<HTMLElement>('[data-game-power]')!.textContent =
     `${Math.round(state.attackCharge.percent)}% ${state.attackCharge.band}`;
-  root.querySelector<HTMLElement>('[data-game-power-guide]')!.textContent =
-    state.phase === 'player-set'
+  root.querySelector<HTMLElement>('[data-game-power-guide]')!.textContent = state.attackCharge
+    .active
+    ? 'PRECISION MODE · time slowed · release when the ring is cyan'
+    : state.phase === 'player-set'
       ? 'Shift: direct attack now · Space: set near net'
       : 'Sweet spot 36–75% · release Shift to attack';
   root.querySelector<HTMLElement>('[data-game-contact]')!.textContent = state.contactQuality
@@ -222,9 +234,11 @@ function touchForState(state: MatchState) {
 function timingForState(state: MatchState) {
   if (state.phase !== 'player-set' && state.phase !== 'player-attack')
     return 'Timing: jump into the attack window';
+  if (state.attackCharge.active && state.player.y <= 0.04)
+    return 'PRECISION MODE: jump now · time slows in the air';
   if (state.player.y <= 0.04) return 'Timing: jump first';
   const timing = attackTimingFor(state.ball, state.player);
-  if (timing === 'sweet-spot') return 'Timing: SWEET SPOT · release Shift';
+  if (timing === 'sweet-spot') return 'PRECISION MODE: RELEASE SHIFT NOW';
   if (timing === 'early') return 'Timing: early · let the ball drop';
   if (timing === 'late') return 'Timing: late · release now or reset';
   return 'Timing: move under the ball';
@@ -232,6 +246,8 @@ function timingForState(state: MatchState) {
 
 function statusForState(state: MatchState) {
   if (state.phase === 'paused') return 'Match paused. Press Resume or Escape.';
+  if (state.attackCharge.active)
+    return 'Precision mode is slowing the rally. Jump, watch the ring, then release Shift when it turns cyan.';
   if (state.phase === 'serve' && state.serveSide === 'cpu')
     return 'Machine serves next. Get ready to receive — the rally starts shortly.';
   if (state.phase === 'serve')

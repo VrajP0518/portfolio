@@ -22,14 +22,26 @@ export function chooseCpuDecision(
       x: clampCourtX(state.ball.x, 'right'),
       intent: 'pass',
       roll,
-      power: 55,
+      power: state.difficulty === 'practice' ? 48 : 55,
     };
   }
   if (state.phase === 'cpu-set') {
-    return { state: 'set', x: 0.72, intent: 'set', roll, power: 55 };
+    return {
+      state: 'set',
+      x: 0.72,
+      intent: 'set',
+      roll,
+      power: state.difficulty === 'practice' ? 48 : 55,
+    };
   }
   if (state.phase === 'cpu-attack') {
-    return { state: 'attack', x: 0.66, intent: 'attack', roll, power: 62 };
+    return {
+      state: 'attack',
+      x: 0.66,
+      intent: 'attack',
+      roll,
+      power: state.difficulty === 'practice' ? 52 : 62,
+    };
   }
   if (state.phase === 'player-attack') {
     return { state: 'block', x: 0.56, intent: 'block', roll, power: 48 };

@@ -4,6 +4,7 @@ export const WINNING_SCORE = 7;
 export const MATCH_TIME_LIMIT_MS = 180_000;
 
 export type Side = 'player' | 'cpu';
+export type GameDifficulty = 'normal' | 'practice';
 export type GamePhase =
   | 'title'
   | 'serve'
@@ -69,6 +70,7 @@ export type CpuState =
 export interface MatchState {
   phase: GamePhase;
   serveSide: Side;
+  difficulty: GameDifficulty;
   playerScore: number;
   cpuScore: number;
   rally: number;

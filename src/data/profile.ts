@@ -12,7 +12,7 @@ export const profile = {
   email: 'vrajp0518@gmail.com',
   location: 'Toronto, Canada',
   timezone: 'Eastern Time (ET)',
-  availability: '',
+  availability: 'Open to Internships for 2027 Winter/Summer',
   github: 'https://github.com/VrajP0518',
   linkedin: 'https://www.linkedin.com/in/vraj-patel-883636288/',
   resumePath: '/resume/Vraj-Patel-Resume.pdf',

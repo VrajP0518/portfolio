@@ -35,6 +35,7 @@ import {
   GAME_HEIGHT,
   GAME_WIDTH,
   type ContactIntent,
+  type GameDifficulty,
   type GameEvent,
   type MatchState,
   type RallyOutcome,
@@ -180,8 +181,8 @@ export class MatchScene extends Phaser.Scene {
     super('match');
   }
 
-  create() {
-    this.state = createMatchState(this.seedFromUrl());
+  create(data: { difficulty?: GameDifficulty } = {}) {
+    this.state = createMatchState(this.seedFromUrl(), data.difficulty ?? 'normal');
     this.cpuClock = 0;
     this.pointClock = 0;
     this.serveClock = 0;
@@ -250,7 +251,7 @@ export class MatchScene extends Phaser.Scene {
 
     if (this.state.phase.startsWith('cpu-')) {
       this.cpuClock += simulationDelta;
-      const cpuContactDelay = this.state.phase === 'cpu-attack' ? 280 : 80;
+      const cpuContactDelay = this.cpuContactDelay();
       if (this.cpuClock > cpuContactDelay) this.performCpuContact();
     }
     if (this.state.phase === 'point') {
@@ -387,6 +388,13 @@ export class MatchScene extends Phaser.Scene {
     return this.attackCharging && attackWindow && airborne ? delta * 0.22 : delta;
   }
 
+  private cpuContactDelay() {
+    const practice = this.state.difficulty === 'practice';
+    if (this.state.phase === 'cpu-receive') return practice ? 720 : 420;
+    if (this.state.phase === 'cpu-set') return practice ? 900 : 560;
+    return practice ? 1080 : 700;
+  }
+
   private handleContextAction() {
     if (this.state.phase === 'serve' && this.state.serveSide === 'player')
       this.tryPlayerContact('serve');
@@ -474,7 +482,8 @@ export class MatchScene extends Phaser.Scene {
       z: serving ? 0.16 : Math.min(0.9, 0.15 + athlete.y * 0.62),
     };
     const airborne = intent === 'attack' && (athlete.y > 0.25 || side === 'cpu');
-    const plan = createTrajectoryPlan(side, intent, from, power, airborne);
+    const setJitter = intent === 'set' ? (randomForState(this.state)() - 0.5) * 0.05 : 0;
+    const plan = createTrajectoryPlan(side, intent, from, power, airborne, setJitter);
     this.previousPoint = { ...from };
     this.state = {
       ...this.state,

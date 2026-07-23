@@ -12,6 +12,7 @@ import { withBase } from '@/lib/paths';
     <div class="pixel-game__actions">
       <button class="pixel-game__button" type="button" data-game-mute>Sound off</button>
       <button class="pixel-game__button" type="button" data-game-pause>Pause</button>
+      <button class="pixel-game__button" type="button" data-game-difficulty>Practice: off</button>
       <a class="pixel-game__button" href={withBase('/')}>Back to portfolio</a>
     </div>
   </header>
@@ -77,7 +78,7 @@ import { withBase } from '@/lib/paths';
           >
         </p>
         <p><kbd>SPACE</kbd><span>serve / bump / set</span></p>
-        <p><kbd>SHIFT</kbd><span>hold + release to spike</span></p>
+        <p><kbd>SHIFT</kbd><span>hold to slow time · release to hit</span></p>
         <p><kbd>ENTER</kbd><span>alternate touch</span><kbd>ESC</kbd><span>pause</span></p>
       </div>
       <p class="pixel-game__note">
@@ -187,6 +188,10 @@ import { withBase } from '@/lib/paths';
     width: 100%;
     height: auto;
     image-rendering: pixelated;
+    transition: filter 180ms ease;
+  }
+  .pixel-game[data-game-precision] .pixel-game__canvas canvas {
+    filter: brightness(0.62) saturate(0.78);
   }
   .pixel-game__hud {
     display: flex;

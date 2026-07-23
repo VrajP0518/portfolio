@@ -283,6 +283,21 @@ p {
   background: var(--paper-bright);
 }
 
+a[data-mailto-state='copied'] {
+  animation: mailto-copy-pulse 520ms ease-out;
+}
+
+@keyframes mailto-copy-pulse {
+  0%,
+  100% {
+    filter: none;
+  }
+  45% {
+    filter: brightness(1.18);
+    transform: translateY(-2px) scale(1.025);
+  }
+}
+
 .button--quiet {
   min-height: 2.8rem;
   padding-inline: 1rem;

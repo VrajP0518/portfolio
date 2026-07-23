@@ -89,5 +89,19 @@ const websiteSchema = {
     </main>
     {showSiteChrome && <Footer />}
     {includeVolleyballArena && <VolleyballArena />}
+    <script>
+      document.querySelectorAll<HTMLAnchorElement>('a[href^="mailto:"]').forEach((link) => {
+        link.addEventListener('click', () => {
+          const address = decodeURIComponent(link.href.slice(7).split('?')[0] ?? '');
+          link.dataset.mailtoState = 'copied';
+          link.title = `${address} copied — opening your mail app`;
+          void navigator.clipboard?.writeText(address).catch(() => undefined);
+          window.setTimeout(() => {
+            delete link.dataset.mailtoState;
+            link.removeAttribute('title');
+          }, 1400);
+        });
+      });
+    </script>
   </body>
 </html>
