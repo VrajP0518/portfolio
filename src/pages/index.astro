@@ -86,7 +86,7 @@ const projects = (await getCollection('projects'))
         headingId="work-title"
         index="01 / Selected work"
         title="Projects with a clear job to do."
-        description="Five case studies across desktop software, machine learning, simulation, developer tools, and operational automation."
+        description={`${projects.length} case studies across desktop software, games, music discovery, machine learning, simulation, and operational automation.`}
       />
       <div class="featured-projects">
         {projects.map((project, index) => <ProjectFeature project={project} index={index} />)}

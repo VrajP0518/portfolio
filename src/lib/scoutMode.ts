@@ -46,12 +46,22 @@ const capabilityDefinitions: CapabilityDefinition[] = [
     label: 'Data pipelines',
     any: ['parquet', 'sqlmodel', 'sqlite', 'sql server', 'pandas', 'polars'],
   },
-  { key: 'apis-backend', label: 'APIs and backend', any: ['fastapi', 'php', 'sqlmodel', 'zod'] },
+  {
+    key: 'apis-backend',
+    label: 'APIs and backend',
+    any: ['fastapi', 'php', 'sqlmodel', 'zod', 'node.js', 'postgresql'],
+  },
   {
     key: 'desktop-applications',
     label: 'Desktop applications',
-    any: ['tauri', 'rust'],
+    any: ['tauri', 'rust', 'raylib', 'jolt physics'],
     category: /desktop/i,
+  },
+  {
+    key: 'game-systems',
+    label: 'Game systems & simulation',
+    any: ['raylib', 'jolt physics', 'carla'],
+    category: /game|simulation/i,
   },
   {
     key: 'automation',
@@ -194,14 +204,14 @@ export function getScoutStrengths(projects: ScoutProject[]): ScoutStrength[] {
       key: 'product-development',
       label: 'Product-minded development',
       description: 'Builds interfaces around messy workflows and bounded data.',
-      projectIds: ['pulse'],
+      projectIds: ['pulse', 'groovy', 'quantumbyte'],
     },
     {
       key: 'desktop-web',
       label: 'Desktop & web applications',
       description:
         'Works across native desktop shells, responsive web products, and typed interfaces.',
-      projectIds: ['pulse', 'linelens-sports'],
+      projectIds: ['pulse', 'linelens-sports', 'rocketvolley', 'groovy'],
     },
     {
       key: 'machine-learning-data',

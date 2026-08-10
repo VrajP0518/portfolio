@@ -21,6 +21,11 @@ const colors: Record<Accent, string> = {
   slate: '#a8b3be',
 };
 const accentColor = colors[accent];
+const caption = isPrivateArtwork
+  ? ['Visuals withheld', 'No public screenshot']
+  : image
+    ? ['Project screenshot', 'Publicly available view']
+    : ['Conceptual system map', 'Not a product screenshot'];
 ---
 
 <figure
@@ -358,8 +363,8 @@ const accentColor = colors[accent];
     )
   }
   <figcaption>
-    <span>{isPrivateArtwork ? 'Visuals withheld' : 'Conceptual system map'}</span>
-    <span>{isPrivateArtwork ? 'No public screenshot' : 'Not a product screenshot'}</span>
+    <span>{caption[0]}</span>
+    <span>{caption[1]}</span>
   </figcaption>
 </figure>
 

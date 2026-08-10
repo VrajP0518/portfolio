@@ -7,7 +7,7 @@ export const profile = {
   eyebrow: 'Vraj Patel - Computer Science',
   headline: 'I build software for messy work.',
   introduction:
-    'I build desktop apps, data products, machine-learning systems, internal tools, and web experiences.',
+    'I build desktop apps, data products, web experiences, game systems, and operational tools.',
   shortBio: 'Computer science student and Data Analyst in Toronto',
   email: 'vrajp0518@gmail.com',
   location: 'Toronto, Canada',
@@ -31,7 +31,7 @@ export const profileLinks = {
 export const siteMeta = {
   title: `${profile.name} | ${profile.role}`,
   description:
-    'Portfolio of Vraj Patel, a computer science student building desktop applications, web products, machine-learning systems, and operational tools.',
+    'Portfolio of Vraj Patel, a computer science student building desktop applications, data products, web experiences, game systems, and operational tools.',
   language: 'en-CA',
   themeColor: '#0a1118',
   keywords: [
@@ -39,6 +39,7 @@ export const siteMeta = {
     'software engineer',
     'data analyst',
     'desktop applications',
+    'game development',
     'machine learning',
     'product engineering',
   ],

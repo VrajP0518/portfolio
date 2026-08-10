@@ -26,6 +26,38 @@ test('selected-work CTA and case-study route work', async ({ page }) => {
   await expect(page.getByText('Public-safe case study.')).toBeVisible();
 });
 
+test('new public projects expose grounded case studies and working destinations', async ({
+  page,
+}) => {
+  await page.goto('/projects');
+  for (const title of ['Rocket Volley', 'Groovy', 'Quantum Byte']) {
+    await expect(page.getByRole('heading', { name: title })).toBeAttached();
+  }
+
+  await page.goto('/projects/rocketvolley');
+  await expect(page.getByRole('heading', { level: 1, name: 'Rocket Volley' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'View source' })).toHaveAttribute(
+    'href',
+    'https://github.com/VrajP0518/RocketVolley',
+  );
+  await expect(page.getByRole('link', { name: 'View release' })).toHaveAttribute(
+    'href',
+    'https://github.com/VrajP0518/RocketVolley/releases/tag/v0.8',
+  );
+
+  await page.goto('/projects/groovy');
+  await expect(page.getByRole('link', { name: 'Open live project' })).toHaveAttribute(
+    'href',
+    'https://vrajp0518.github.io/Groovy/',
+  );
+
+  await page.goto('/projects/quantumbyte');
+  await expect(page.getByRole('link', { name: 'Open live project' })).toHaveAttribute(
+    'href',
+    'https://vrajp0518.github.io/QuantumByte/',
+  );
+});
+
 test('Scout Mode is shareable, filterable, and comparable', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('link', { name: 'Scout Mode' }).first().click();

@@ -87,5 +87,5 @@ gallery:
     image: '/projects/autodrive/3.webp'
     imageAlt: 'AutoDrive Intelligence dataset contract view.'
 accent: 'cyan'
-order: 4
+order: 6
 ---

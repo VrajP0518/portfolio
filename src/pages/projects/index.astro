@@ -13,7 +13,7 @@ const projects = (await getCollection('projects'))
 
 <BaseLayout
   title={`Selected Work | ${profile.name}`}
-  description="Case studies by Vraj Patel across desktop software, sports analytics, autonomous-driving simulation, developer tools, and operational automation."
+  description="Case studies by Vraj Patel across desktop software, game systems, music discovery, sports analytics, simulation, and operational automation."
   activePage="work"
 >
   <section class="project-index-hero court-corner">
@@ -144,7 +144,7 @@ const projects = (await getCollection('projects'))
     gap: clamp(4rem, 8vw, 8rem) clamp(2rem, 5vw, 5rem);
   }
 
-  .project-index-grid > :global(article:nth-child(3n)) {
+  .project-index-grid > :global(article:last-child:nth-child(odd)) {
     grid-column: 1 / -1;
     width: min(75%, 56rem);
     margin-inline: auto;
@@ -179,7 +179,7 @@ const projects = (await getCollection('projects'))
       grid-template-columns: 1fr;
     }
 
-    .project-index-grid > :global(article:nth-child(3n)) {
+    .project-index-grid > :global(article:last-child:nth-child(odd)) {
       grid-column: auto;
       width: 100%;
     }

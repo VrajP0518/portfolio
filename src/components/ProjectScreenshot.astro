@@ -15,7 +15,7 @@ const { src, alt, title, description, index } = Astro.props;
 <figure class="project-screenshot">
   <div class="screenshot-frame">
     <img src={withBase(src)} alt={alt} width="1600" height="900" loading="lazy" decoding="async" />
-    <span>Verified repository screenshot</span>
+    <span>Verified project screenshot</span>
   </div>
   <figcaption>
     <span>{String(index + 1).padStart(2, '0')}</span>

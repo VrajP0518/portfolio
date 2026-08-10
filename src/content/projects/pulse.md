@@ -88,5 +88,5 @@ gallery:
     image: '/projects/pulse/3.webp'
     imageAlt: 'PULSE diagnostics view.'
 accent: 'blue'
-order: 2
+order: 3
 ---
